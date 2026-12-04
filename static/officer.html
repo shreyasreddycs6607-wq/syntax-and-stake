@@ -1,59 +1,101 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Officer Dashboard</title>
-<style>
-body{font:15px system-ui;max-width:1100px;margin:0 auto;padding:16px;background:#f6f7f9;color:#1a1a1a}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
-.stat,.card,.feed{background:#fff;border-radius:8px;padding:12px;box-shadow:0 1px 3px #0002}
-.stat b{display:block;font-size:26px}.bad b{color:#b91c1c}.layout{display:grid;grid-template-columns:1fr 280px;gap:12px}
-@media(max-width:800px){.layout{grid-template-columns:1fr}}
-.card{margin-bottom:10px}.top{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.badge{font-size:12px;padding:2px 8px;border-radius:99px;background:#e5e7eb}.esc{background:#fca5a5}.over{background:#fecaca}.rev{background:#fde68a}
-.meta{color:#555;font-size:13px;margin:4px 0}select,button,input{font:inherit;padding:6px;border:1px solid #ccc;border-radius:6px}
-button{cursor:pointer;background:#1a56db;color:#fff;border:0}button.red{background:#b91c1c}
-img,video{max-height:70px;border-radius:6px;margin-right:4px}.feed div{font-size:13px;border-bottom:1px solid #eee;padding:6px 0}
-</style></head><body>
-<h1>Officer Dashboard <a href="/" style="font-size:13px">‹ public page</a></h1>
-<div id="login" hidden><input id="tok" type="password" placeholder="Officer token"> <button id="go">Sign in</button></div>
-<div id="app" hidden>
-  <div class="stats" id="stats"></div>
-  <div class="top"><select id="dept"><option value="">All departments</option></select>
-  <select id="st"><option value="">All statuses</option><option>reported</option><option>in_progress</option><option>fixed</option></select>
-  <label><input type="checkbox" id="att"> needs attention only</label></div>
-  <div class="layout"><div id="list"></div><div class="feed"><b>Notifications</b><div id="feed"></div></div></div>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Officer Dashboard — Civic Issue Reporter</title>
+<script src="https://cdn.tailwindcss.com/3.4.16?plugins=forms"></script>
+<script src="/static/theme.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@600;700&family=Instrument+Sans:wght@400;600&family=Source+Code+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+<style>.material-symbols-outlined{display:inline-block;width:1em;height:1em;line-height:1!important;box-sizing:content-box;overflow:hidden;white-space:nowrap;vertical-align:middle}[hidden]{display:none!important}</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+<header class="border-b border-outline bg-surface">
+  <div class="max-w-[1280px] mx-auto px-4 md:px-gutter-lg h-16 flex items-center justify-between">
+    <a href="/" class="inline-flex items-center gap-gutter-sm">
+      <span class="w-9 h-9 rounded-md bg-primary-container border border-primary/40 flex items-center justify-center text-primary"><span class="material-symbols-outlined text-[22px]">owl</span></span>
+      <span class="font-headline text-title-lg">Civic Issue Reporter</span></a>
+    <span class="px-3 py-1 rounded-md bg-primary-container text-primary border border-primary/30 font-label text-label-lg">Officer Dashboard</span>
+  </div>
+</header>
+<main class="max-w-[1280px] mx-auto px-4 md:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+<section id="login" hidden class="max-w-md mx-auto w-full rounded-xl bg-surface-container border border-outline p-gutter-xl flex flex-col gap-gutter-md">
+  <h1 class="font-headline text-headline-md">Officer sign-in</h1>
+  <p class="text-body-md text-on-surface-variant">Enter the officer token to manage reports.</p>
+  <input id="tok" type="password" placeholder="Officer token" class="rounded-md bg-surface-container-low border border-outline px-4 py-3 text-body-md focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none">
+  <p id="lerr" hidden class="text-body-md text-error">Wrong token.</p>
+  <button id="go" class="px-5 py-3 rounded-md bg-primary text-on-primary font-label text-label-lg hover:bg-secondary">Sign in</button>
+</section>
+
+<div id="app" hidden class="flex flex-col gap-gutter-lg">
+  <div>
+    <h1 class="font-headline text-display-lg-mobile md:text-display-lg">Today’s queue</h1>
+    <p class="text-body-lg text-on-surface-variant">Escalated and overdue issues first, then by severity and upvotes. Refreshes every 30 seconds.</p>
+  </div>
+  <section id="stats" class="grid grid-cols-2 lg:grid-cols-5 gap-gutter-md"></section>
+  <section class="rounded-xl bg-surface-container border border-outline p-gutter-md grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm items-center">
+    <select id="dept" class="rounded-md bg-surface-container-low border border-outline px-3 py-2.5 text-body-md"><option value="">All departments</option></select>
+    <select id="st" class="rounded-md bg-surface-container-low border border-outline px-3 py-2.5 text-body-md"><option value="">All statuses</option><option value="reported">Reported</option><option value="in_progress">In Progress</option><option value="fixed">Fixed</option></select>
+    <label class="inline-flex items-center gap-2 text-body-md text-on-surface-variant"><input id="att" type="checkbox" class="rounded border-outline bg-surface-container-low text-primary focus:ring-primary"> Needs attention only</label>
+  </section>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+    <div id="list" class="lg:col-span-8 flex flex-col gap-gutter-md"></div>
+    <aside class="lg:col-span-4 rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-sm lg:sticky lg:top-4">
+      <h2 class="font-headline text-title-lg">Notifications</h2><div id="feed" class="flex flex-col"></div></aside>
+  </div>
 </div>
+</main>
 <script>
-const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
-const $=s=>document.querySelector(s);let data=null;
-const tok=()=>sessionStorage.tok||"";
-async function call(u,o={}){o.headers={...(o.headers||{}),"X-Officer-Token":tok(),"content-type":"application/json"};
-  const r=await fetch(u,o);const j=await r.json();if(r.status===401){sessionStorage.tok="";show();throw "auth"}if(!r.ok)throw j.error;return j}
-function show(){$("#login").hidden=!!tok();$("#app").hidden=!tok();if(tok())load()}
-$("#go").onclick=()=>{sessionStorage.tok=$("#tok").value;show()};
-async function load(){try{data=await call("/officer/dashboard")}catch(e){return}render()}
-function render(){
-  const s=data.stats;$("#stats").innerHTML=[["Open",s.open],["Escalated",s.escalated,1],["SLA overdue",s.overdue,1],["Needs review",s.needs_review],["Fixed",s.fixed]]
-    .map(([k,v,b])=>`<div class="stat ${b&&v?"bad":""}">${k}<b>${v}</b></div>`).join("");
-  if($("#dept").options.length==1)data.departments.forEach(d=>$("#dept").add(new Option(d.name,d.id)));
-  const rows=data.issues.filter(i=>(!$("#dept").value||i.department_id==$("#dept").value)&&(!$("#st").value||i.status==$("#st").value)
-    &&(!$("#att").checked||(i.status!="fixed"&&(i.escalated||i.overdue||i.needs_review))));
-  $("#list").innerHTML=rows.map(i=>`<div class="card"><div class="top"><b>${i.type.replace("_"," ")}</b> <span class="badge">${i.severity}</span> <span class="badge">▲ ${i.upvotes}</span>
-    ${i.escalated?'<span class="badge esc">escalated</span>':""}${i.overdue?'<span class="badge over">SLA overdue</span>':""}${i.needs_review?`<span class="badge rev">AI unsure (${Math.round(i.confidence*100)}%)</span>`:""}</div>
-    <div>${esc(i.description)}</div>
-    <div class="meta">${i.tracking_id} · ${esc(i.address||"no address")}${i.lat!=null?` · <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${i.lat}&mlon=${i.lng}#map=17/${i.lat}/${i.lng}">map</a>`:""}
-      · ${i.status!="fixed"&&i.sla_due_at?"due "+new Date(i.sla_due_at).toLocaleString():""}</div>
-    <div>${i.media.map(u=>/\.(mp4|webm)$/.test(u)?`<video src="${u}" controls></video>`:`<a href="${u}" target="_blank"><img src="${u}" alt="photo"></a>`).join("")}</div>
-    <div class="top"><select data-t="${i.tracking_id}" data-k="status">${["reported","in_progress","fixed"].map(x=>`<option ${x==i.status?"selected":""}>${x}</option>`).join("")}</select>
-      <select data-t="${i.tracking_id}" data-k="department_id">${data.departments.map(d=>`<option value="${d.id}" ${d.id==i.department_id?"selected":""}>${esc(d.name)}</option>`).join("")}</select>
-      ${i.status!="fixed"&&!i.escalated?`<button class="red" data-esc="${i.tracking_id}">Escalate</button>`:""}</div></div>`).join("")||"<p>Nothing here.</p>";
-  $("#feed").innerHTML=data.notifications.map(n=>`<div><b>${esc(n.channel)}</b> · ${esc(n.message)}<br><span class="meta">${new Date(n.at).toLocaleString()}</span></div>`).join("")||"None yet";
-  document.querySelectorAll("select[data-t]").forEach(el=>el.onchange=async()=>{
-    const v=el.dataset.k=="department_id"?+el.value:el.value;
-    try{await call("/officer/issues/"+el.dataset.t,{method:"PATCH",body:JSON.stringify({[el.dataset.k]:v})})}catch(e){alert(e)}load()});
-  document.querySelectorAll("button[data-esc]").forEach(b=>b.onclick=async()=>{
-    const reason=prompt("Reason for escalation?","");if(reason===null)return;
-    try{await call(`/officer/issues/${b.dataset.esc}/escalate`,{method:"POST",body:JSON.stringify({reason})})}catch(e){alert(e)}load()});
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const $ = s => document.querySelector(s);
+const D = s => new Date(/[zZ]$|[+-]\d\d:?\d\d$/.test(s) ? s : s + "Z");
+const TYPE = { pothole: "Pothole", streetlight: "Streetlight", garbage: "Waste", drainage: "Drainage", water_supply: "Water", other: "Other" };
+const SEV = { low: "bg-surface-container-high text-on-surface-variant", medium: "bg-warning-container text-on-warning-container", high: "bg-error-container text-on-error-container" };
+const ST = { reported: "Reported", in_progress: "In Progress", fixed: "Fixed" };
+const SEL = "rounded-md bg-surface-container-low border border-outline px-3 py-2 text-body-md";
+let data = null;
+const tok = () => sessionStorage.tok || "";
+async function call(u, o = {}) {
+  o.headers = { ...(o.headers || {}), "X-Officer-Token": tok(), "content-type": "application/json" };
+  const r = await fetch(u, o), j = await r.json();
+  if (r.status === 401) { sessionStorage.tok = ""; show(true); throw "auth"; }
+  if (!r.ok) throw j.error; return j;
 }
-$("#dept").onchange=$("#st").onchange=$("#att").onchange=()=>data&&render();
-setInterval(()=>tok()&&load(),30000);show();
-</script></body></html>
+function show(bad) { $("#login").hidden = !!tok(); $("#app").hidden = !tok(); $("#lerr").hidden = !bad; if (tok()) load(); }
+$("#go").onclick = () => { sessionStorage.tok = $("#tok").value; show(); };
+$("#tok").onkeydown = e => e.key === "Enter" && $("#go").click();
+async function load() { try { data = await call("/officer/dashboard"); } catch { return; } render(); }
+const chip = (t, c = "bg-surface-container-high text-on-surface-variant") => `<span class="px-2.5 py-0.5 rounded-full border border-outline text-label-md ${c}">${t}</span>`;
+function render() {
+  const s = data.stats;
+  $("#stats").innerHTML = [["Open", s.open, "assignment", "text-primary"], ["Escalated", s.escalated, "priority_high", "text-error"], ["SLA overdue", s.overdue, "schedule", "text-error"], ["Needs review", s.needs_review, "psychology", "text-warning"], ["Fixed", s.fixed, "check_circle", "text-primary"]]
+    .map(([k, v, ic, c]) => `<article class="rounded-lg bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-sm"><header class="flex items-center justify-between"><h2 class="font-label text-label-md text-on-surface-variant">${k}</h2><span class="material-symbols-outlined ${c} text-[20px]">${ic}</span></header><p class="font-headline text-headline-lg tabular-nums ${v && (k === "Escalated" || k === "SLA overdue") ? "text-error" : ""}">${v}</p></article>`).join("");
+  const d = $("#dept"); if (d.options.length === 1) data.departments.forEach(x => d.add(new Option(x.name, x.id)));
+  const rows = data.issues.filter(i => (!d.value || i.department_id == d.value) && (!$("#st").value || i.status === $("#st").value) &&
+    (!$("#att").checked || (i.status !== "fixed" && (i.escalated || i.overdue || i.needs_review))));
+  $("#list").innerHTML = rows.map(i => `<article class="rounded-xl bg-surface-container border ${i.escalated || i.overdue ? "border-error/60" : "border-outline"} p-gutter-lg flex flex-col gap-gutter-md">
+    <div class="flex flex-wrap items-center gap-gutter-sm">${chip(TYPE[i.type], "bg-surface-container-low text-on-surface-variant")}${chip(i.severity, SEV[i.severity])}${chip("▲ " + i.upvotes)}
+      ${i.escalated ? chip("Escalated", "bg-error-container text-on-error-container") : ""}${i.overdue ? chip("SLA overdue", "bg-error-container text-on-error-container") : ""}
+      ${i.needs_review ? chip(`AI unsure (${Math.round(i.confidence * 100)}%)`, "bg-warning-container text-on-warning-container") : ""}
+      <span class="ml-auto font-mono text-mono-sm text-on-surface-variant">#${i.tracking_id}</span></div>
+    <p class="font-title text-title-md">${esc(i.description)}</p>
+    <p class="text-body-md text-on-surface-variant">${esc(i.address || "No address")}${i.lat != null ? ` · <a class="text-primary hover:text-secondary" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${i.lat}&mlon=${i.lng}#map=17/${i.lat}/${i.lng}">map</a>` : ""}${i.status !== "fixed" && i.sla_due_at ? " · due " + D(i.sla_due_at).toLocaleString() : ""}</p>
+    ${i.media.length ? `<div class="flex flex-wrap gap-2">${i.media.map(u => /\.(mp4|webm)$/.test(u) ? `<video src="${u}" controls class="h-20 rounded-md"></video>` : `<a href="${u}" target="_blank"><img src="${u}" alt="photo" class="h-20 rounded-md border border-outline"></a>`).join("")}</div>` : ""}
+    <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-sm border-t border-outline">
+      <select data-t="${i.tracking_id}" data-k="status" aria-label="Status" class="${SEL}">${Object.entries(ST).map(([v, l]) => `<option value="${v}" ${v === i.status ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <select data-t="${i.tracking_id}" data-k="department_id" aria-label="Department" class="${SEL}">${data.departments.map(x => `<option value="${x.id}" ${x.id === i.department_id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
+      ${i.status !== "fixed" && !i.escalated ? `<button data-esc="${i.tracking_id}" class="ml-auto px-4 py-2 rounded-md bg-error-container text-on-error-container border border-error/40 font-label text-label-lg hover:border-error">Escalate</button>` : ""}</div></article>`).join("")
+    || '<div class="rounded-xl bg-surface-container border border-outline p-gutter-xl text-center text-on-surface-variant">Nothing here — all clear.</div>';
+  $("#feed").innerHTML = data.notifications.map(n => `<div class="py-2.5 border-b border-outline last:border-0"><p class="text-body-md"><span class="font-label text-label-md text-primary uppercase">${esc(n.channel)}</span> · ${esc(n.message)}</p><p class="text-label-md text-on-surface-variant">${D(n.at).toLocaleString()}</p></div>`).join("") || '<p class="text-body-md text-on-surface-variant">None yet.</p>';
+  document.querySelectorAll("select[data-t]").forEach(el => el.onchange = async () => {
+    try { await call("/officer/issues/" + el.dataset.t, { method: "PATCH", body: JSON.stringify({ [el.dataset.k]: el.dataset.k === "department_id" ? +el.value : el.value }) }); } catch (e) { alert(e); }
+    load(); });
+  document.querySelectorAll("button[data-esc]").forEach(b => b.onclick = async () => {
+    const reason = prompt("Reason for escalation?", ""); if (reason === null) return;
+    try { await call(`/officer/issues/${b.dataset.esc}/escalate`, { method: "POST", body: JSON.stringify({ reason }) }); } catch (e) { alert(e); }
+    load(); });
+}
+$("#dept").onchange = $("#st").onchange = $("#att").onchange = () => data && render();
+setInterval(() => tok() && load(), 30000); show();
+</script>
+</body></html>

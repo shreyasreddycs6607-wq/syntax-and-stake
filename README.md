@@ -24,6 +24,7 @@ issue from Reported to Fixed. One officer dashboard handles the rest.
   Run one locally: `docker run -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=civic -p 5432:5432 -d pgvector/pgvector:pg16`.
 
 ## Notes
+- The front end follows the Stitch design (Tailwind from a CDN plus Google Fonts), so the browser needs internet access to style the pages.
 - The AI is local and rule-based (`app/ai.py`), with no API key; swap `classify` and `embed` for an LLM/embedding API for better accuracy.
 - Notifications are logged, not sent (`services.notify`); plug in SMS/WhatsApp/email there.
 
