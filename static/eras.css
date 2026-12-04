@@ -154,10 +154,11 @@ html.hostile-takeover #tk-leaf { display: inline-flex; } #tk-leaf:hover, #tk-lea
 .tk-crack::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1s;
   background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60' preserveAspectRatio='none'><path d='M62 0 L56 14 L66 22 L52 34 L60 46 L48 60 M52 34 L30 30 L20 42 M66 22 L84 20 L92 32' stroke='white' stroke-width='1.4' fill='none' opacity='.85'/><path d='M62 0 L56 14 L66 22 L52 34 L60 46 L48 60' stroke='black' stroke-width='.5' fill='none'/></svg>") center/100% 100% no-repeat; }
 html.tk-p2 .tk-crack::after { opacity: 1; }
-html.tk-p1 header.sticky { rotate: -1.4deg; transform: skewX(-3deg); animation: tk-glitch .4s steps(2) infinite; transition: rotate 1s, transform 1s; }
-html.tk-p1 main article { rotate: 1.4deg; animation: tk-shake .45s linear infinite; transition: rotate 1s; }
+html.tk-p1 header.sticky { rotate: -1.4deg; transform: skewX(-3deg); animation: tk-glitch .4s steps(2) 12; transition: rotate 1s, transform 1s; }
+html.tk-p1 main article { rotate: 1.4deg; animation: tk-shake .45s linear 11; transition: rotate 1s; }
 html.tk-p1 main article:nth-of-type(even) { rotate: -1.1deg; animation-duration: .55s; }
 html.tk-p2 #stats article { rotate: -2deg; }
+html.hostile-takeover, html.hostile-takeover body { overflow-x: hidden; }   /* panels sliding off-screen must not add a scrollbar */
 html.tk-p2 aside, html.tk-p2 #feed { transform: translateX(130%); opacity: 0; transition: transform 1.2s ease-in, opacity 1.2s; }
 html.tk-restoring header.sticky, html.tk-restoring main article, html.tk-restoring aside, html.tk-restoring #feed { transition: rotate 2.5s ease, transform 2.5s ease, opacity 2.5s ease, translate 2.5s ease !important; }
 html.tk-restoring .tk-crack::after { transition: opacity 2.5s; }
