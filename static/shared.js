@@ -37,17 +37,17 @@
 
   /* ================= Mascots: Civi (blue owl), Groot, FOX ================= */
   NS.civiSVG = (mood = 'HAPPY', ceo = get('ceo', '0') === '1') => {
-    const m = mood, ink = '#1e3a8a';
+    const m = ({ GUARD: 'NEUTRAL', WELCOME: 'HAPPY', SUSPICIOUS: 'ANNOYED' })[mood] || mood, ink = '#1e3a8a';
     const white = m === 'SCARED' ? 12 : 10, pup = m === 'SCARED' ? 2.5 : m === 'ANNOYED' ? 3.5 : 4.5;
     const eyes = [38, 62].map((x, i) => {
       if (m === 'MISSED') return `<circle cx="${x}" cy="44" r="10" fill="#fff"/><path d="M${x} 50c-6-5-9-9-4.5-11 2-1 4 0 4.5 2 .5-2 2.500-3 4.500-2 4.500 2 1.500 6-4.500 11z" fill="#ef4444"/>`;
-      return `<circle cx="${x}" cy="44" r="${white}" fill="#fff"/><circle cx="${x + (m === 'BORED' ? 2 : 0)}" cy="${m === 'BORED' ? 47 : 45}" r="${pup}" fill="#111"/><circle cx="${x + 1.500}" cy="42.500" r="1.300" fill="#fff"/>`;
+      return `<circle cx="${x}" cy="44" r="${white}" fill="#fff"/><circle cx="${x + (m === 'BORED' || m === 'SMUG' ? 2 : 0)}" cy="${m === 'BORED' || m === 'SMUG' ? 47 : 45}" r="${pup}" fill="#111"/><circle cx="${x + 1.500}" cy="42.500" r="1.300" fill="#fff"/>`;
     }).join('');
-    const lids = m === 'BORED' ? '<rect x="27" y="32" width="22" height="12" fill="#60a5fa"/><rect x="51" y="32" width="22" height="12" fill="#60a5fa"/>' : '';
-    const brows = { ANNOYED: `<path d="M27 32 47 40M73 32 53 40" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`,
+    const lids = m === 'BORED' || m === 'SMUG' ? '<rect x="27" y="32" width="22" height="12" fill="#60a5fa"/><rect x="51" y="32" width="22" height="12" fill="#60a5fa"/>' : '';
+    const brows = { SMUG: `<path d="M26 31q11-6 21-1M54 37h19" stroke="${ink}" stroke-width="2.5" stroke-linecap="round" fill="none"/>`, ANNOYED: `<path d="M27 32 47 40M73 32 53 40" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`,
       NEUTRAL: `<path d="M29 33h17M54 33h17" stroke="${ink}" stroke-width="2.500" stroke-linecap="round"/>`,
       SAD: `<path d="M28 37 46 31M72 37 54 31" stroke="${ink}" stroke-width="2.500" stroke-linecap="round"/>` }[m] || '';
-    const mouth = { BORED: `<path d="M44 63h12" stroke="${ink}" stroke-width="2" stroke-linecap="round"/>`, NEUTRAL: `<path d="M44 63h12" stroke="${ink}" stroke-width="2" stroke-linecap="round"/>`,
+    const mouth = { SMUG: `<path d="M42 62q9 6 16-4" stroke="${ink}" fill="none" stroke-width="2" stroke-linecap="round"/>`, BORED: `<path d="M44 63h12" stroke="${ink}" stroke-width="2" stroke-linecap="round"/>`, NEUTRAL: `<path d="M44 63h12" stroke="${ink}" stroke-width="2" stroke-linecap="round"/>`,
       ANNOYED: `<path d="M43 65q7-5 14 0" stroke="${ink}" fill="none" stroke-width="2" stroke-linecap="round"/>`, SAD: `<path d="M43 65q7-5 14 0" stroke="${ink}" fill="none" stroke-width="2" stroke-linecap="round"/>`,
       SCARED: '<ellipse cx="50" cy="65" rx="4" ry="5" fill="#1e293b"/>' }[m] || `<path d="M43 61q7 7 14 0" stroke="${ink}" fill="none" stroke-width="2" stroke-linecap="round"/>`;
     const extra = { SAD: '<path d="M33 55q-3 6 0 8 3-2 0-8z" fill="#7dd3fc"/>', SCARED: '<path d="M78 28q-4 7 0 9 4-2 0-9z" fill="#7dd3fc"/>',
@@ -71,20 +71,22 @@ ${eyes}${lids}${brows}<path d="M45 50h10l-5 10z" fill="#f59e0b"/>${mouth}${extra
 <path d="M28 56Q50 46 72 56Q64 84 50 88Q36 84 28 56z" fill="#fde7c8"/>${eyes}${brows}<ellipse cx="50" cy="63" rx="5" ry="3.500" fill="${n}"/>${mouth}
 <path d="M20 90Q50 104 80 90L84 104Q50 116 16 104z" fill="#7c3aed"/><rect x="38" y="96" width="24" height="12" rx="3" fill="${n}"/><text x="50" y="106" font-size="9" font-weight="700" text-anchor="middle" fill="#ff9d3d" font-family="sans-serif">FOX</text></svg>`;
   };
-  const GROOT = { HAPPY: 'happy', BORED: 'sad', MISSED: 'calm', ANNOYED: 'happy', NEUTRAL: 'calm', SAD: 'sad', SCARED: 'scared' };
+  const GROOT = { HAPPY: 'happy', BORED: 'sad', MISSED: 'calm', ANNOYED: 'happy', NEUTRAL: 'calm', SAD: 'sad', SCARED: 'scared', GUARD: 'calm', SUSPICIOUS: 'sad', WELCOME: 'happy', SMUG: 'sad' };
   NS.grootImg = (mood = 'HAPPY', cls = '') => `<img class="g ${cls}" data-mood="${mood}" src="/static/img/groot_${GROOT[mood]}.webp" alt="Groot, ${mood.toLowerCase()}">`;
 
   /* ================= Drop 2: moods ================= */
   const LINES = {
     Civi: { HAPPY: ['All systems civic and cheerful!', 'Potholes beware. I\'m in a great mood.'], BORED: ['Hello? Even the potholes are waiting for you…', 'I\'ve counted the pixels twice now.', '*taps clipboard* Any day now.'],
       MISSED: ['You\'re back! I missed you!', 'Welcome back — I kept your tab warm.'], ANNOYED: ['Seriously?! The button is trying its best.', 'Chasing buttons? Bold strategy.'],
-      NEUTRAL: ['Ratings are… fine. Fine is fine.', 'Neutral face engaged.'], SAD: ['Those ratings hurt my feathers.', 'We can do better, citizens.'], SCARED: ['Eek! FOX is here!', 'Groot is trapped — find the leaf!'] },
+      NEUTRAL: ['Ratings are… fine. Fine is fine.', 'Neutral face engaged.'], SAD: ['Those ratings hurt my feathers.', 'We can do better, citizens.'], SCARED: ['Eek! FOX is here!', 'Groot is trapped — find the leaf!'], GUARD: ['Halt! Civi is on commentary duty.', 'Eyes on the gate.'],
+      SUSPICIOUS: ['Hmm. Suspicious answer...', 'My clipboard says that is wrong.'], WELCOME: ['Welcome aboard!', 'Look who passed security!'], SMUG: ['Oh, that is a form crime.', 'I am not mad, just... smug.'] },
     Groot: { HAPPY: ['I am Groot! (All good here.)', 'I am Groot! (Photosynthesis is going great.)'], BORED: ['I am Groot… (So. Bored.)', 'I am Groot. (Waiting. Growing slowly.)'],
       MISSED: ['I am Groot! (You came back!)', 'I am Groot! (Hugs!)'], ANNOYED: ['I AM GROOT! (Not funny.)', 'I am Groot. (Leave the button alone.)'],
-      NEUTRAL: ['I am Groot. (Could be better.)', 'I am Groot. (Meh.)'], SAD: ['I am Groot… (Sniff.)', 'I am Groot. (I need sunlight.)'], SCARED: ['I am Groot!! (Help!)', 'I am Groot… (It\'s dark in here.)'] },
+      NEUTRAL: ['I am Groot. (Could be better.)', 'I am Groot. (Meh.)'], SAD: ['I am Groot… (Sniff.)', 'I am Groot. (I need sunlight.)'], SCARED: ['I am Groot!! (Help!)', 'I am Groot… (It\'s dark in here.)'], GUARD: ['I am Groot. (Nobody gets past me.)', 'I am Groot! (State your business.)'],
+      SUSPICIOUS: ['I am Groot. (Really?)', 'I am Groot. (My leaves are disappointed.)'], WELCOME: ['I am Groot! (Step right in!)', 'I am Groot! (Welcome!)'], SMUG: ['I am Groot. (Unimpressed.)', 'I am Groot. (Fix it, citizen.)'] },
   };
-  const ANIM = { HAPPY: 'bounce', BORED: 'fade', MISSED: 'spin', ANNOYED: 'shake', NEUTRAL: 'fade', SAD: 'fade', SCARED: 'tremble' };
-  const PRI = { HAPPY: 0, NEUTRAL: 0, SAD: 0, BORED: 1, MISSED: 2, ANNOYED: 2, SCARED: 3 };
+  const ANIM = { HAPPY: 'bounce', BORED: 'fade', MISSED: 'spin', ANNOYED: 'shake', NEUTRAL: 'fade', SAD: 'fade', SCARED: 'tremble', GUARD: 'fade', SUSPICIOUS: 'shake', WELCOME: 'bounce', SMUG: 'smug' };
+  const PRI = { HAPPY: 0, NEUTRAL: 0, SAD: 0, GUARD: 0, BORED: 1, MISSED: 2, ANNOYED: 2, SUSPICIOUS: 2, WELCOME: 2, SMUG: 2.5, SCARED: 3 };
   let base = 'HAPPY', cur = 'HAPPY', tmp = null;
 
   const dock = document.createElement('div'); dock.id = 'dock'; dock.setAttribute('aria-hidden', 'true');
@@ -97,7 +99,7 @@ ${eyes}${lids}${brows}<path d="M45 50h10l-5 10z" fill="#f59e0b"/>${mouth}${extra
     $('#civiDock').dataset.mood = cur; $('#civiDock').innerHTML = NS.civiSVG(cur);
     $('#grootDock').dataset.mood = cur; $('#grootDock').innerHTML = NS.grootImg(cur);
     $$('[data-mood-label]').forEach(e => e.textContent = cur === 'MISSED' ? 'MISSED YOU' : cur);
-    if (animate && !reduce) $$('#civiDock,#grootDock,[data-civi],[data-groot]').forEach(e => { const c = 'anim-' + ANIM[cur]; e.classList.remove('anim-bounce', 'anim-spin', 'anim-fade', 'anim-shake', 'anim-tremble'); void e.offsetWidth; e.classList.add(c); });
+    if (animate && !reduce) $$('#civiDock,#grootDock,[data-civi],[data-groot]').forEach(e => { const c = 'anim-' + ANIM[cur]; e.classList.remove('anim-bounce', 'anim-spin', 'anim-fade', 'anim-shake', 'anim-tremble', 'anim-smug'); void e.offsetWidth; e.classList.add(c); });
   }
   const timers = {};
   function say(who, text, ms = 3000) {
@@ -218,7 +220,7 @@ ${eyes}${lids}${brows}<path d="M45 50h10l-5 10z" fill="#f59e0b"/>${mouth}${extra
   TK.schedule = (ms) => { if (TK.state !== 'idle' || done()) return; clearTimeout(TK.sched); TK.sched = setTimeout(TK.start, ms ?? (30 + Math.random() * 30) * 1000); };
   TK.start = () => {
     if (TK.state !== 'idle' || done()) return;
-    if (document.hidden || window.__formBusy) { TK.sched = setTimeout(TK.start, 3000); return; }   // never interrupt a submit
+    if (document.hidden || window.__formBusy || !NS.gateOpen) { TK.sched = setTimeout(TK.start, 3000); return; }   // never interrupt a submit
     TK.state = 'running'; html.classList.add('hostile-takeover', 'tk-p1');
     $$('#stats article, [data-stat]').forEach(e => e.classList.add('tk-crack', 'relative'));
     live.textContent = 'FOX has taken over the page and trapped Groot. Find the hidden leaf near the logo, or press the rescue button.';
@@ -243,7 +245,6 @@ ${eyes}${lids}${brows}<path d="M45 50h10l-5 10z" fill="#f59e0b"/>${mouth}${extra
     later(() => tk.classList.remove('show-online'), 6500);
   };
   leaf.addEventListener('click', TK.rescue); $('#tkKb').addEventListener('click', TK.rescue);
-  TK.schedule(/[?&]tk=1/.test(location.search) ? 1500 : undefined);
-
+  
   render(false);
 })();
