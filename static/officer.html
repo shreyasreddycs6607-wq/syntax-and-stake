@@ -67,7 +67,7 @@ async function call(u, o = {}) {
   if (!r.ok) throw j.error; return j;
 }
 function show(bad) { $("#login").hidden = !!tok(); $("#app").hidden = !tok(); $("#lerr").hidden = !bad; if (tok()) load(); }
-$("#go").onclick = () => { sessionStorage.tok = $("#tok").value; show(); };
+$("#go").onclick = () => { if (!NS.roast.validateForm([{ el: $("#tok"), label: "Officer token", rules: [{ type: "required" }] }])) return; sessionStorage.tok = $("#tok").value; show(); };
 $("#tok").onkeydown = e => e.key === "Enter" && $("#go").click();
 async function load() { try { data = await call("/officer/dashboard"); } catch { return; } render(); }
 const chip = (t, c = "bg-surface-container-high text-on-surface-variant") => `<span class="px-2.5 py-0.5 rounded-full border border-outline text-label-md ${c}">${t}</span>`;

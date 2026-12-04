@@ -246,5 +246,158 @@ ${eyes}${lids}${brows}<path d="M45 50h10l-5 10z" fill="#f59e0b"/>${mouth}${extra
   };
   leaf.addEventListener('click', TK.rescue); $('#tkKb').addEventListener('click', TK.rescue);
   
+  /* ================= Drop 7: The Bouncer (client-side quiz gate; NOT real auth) ================= */
+  const GATE_Q = [
+    { q: 'What can citizens report on NagarSeva?', a: 'Potholes, garbage and broken streetlights', w: ['Weather forecasts and movie reviews', 'Lost pets and missing socks', 'Restaurant ratings and recipes'] },
+    { q: 'What can users do to an existing civic report?', a: 'Upvote the report', w: ['Delete the report', 'Rename the city', 'Print it on a T-shirt'] },
+    { q: 'What does issue tracking help citizens see?', a: 'The current status of their complaint', w: ['Tomorrow\'s lottery numbers', 'Who else is online', 'The mayor\'s lunch menu'] },
+    { q: 'Who manages reported civic issues?', a: 'Officers', w: ['Pigeons', 'Random passers-by', 'Nobody, it fixes itself'] },
+    { q: 'What happens when a reported issue is resolved?', a: 'Its status changes to Fixed', w: ['It is deleted forever', 'It turns into a pothole', 'Groot plants a tree on it'] },
+    { q: 'What does the Time Machine change?', a: 'The website\'s visual theme', w: ['The actual date', 'The speed of the internet', 'Which city you live in'] },
+  ];
+  const REJECT = ['Access denied! Did you even visit our website?', 'Hmm. My leaves are disappointed.', 'Nice try. The potholes know more about NagarSeva than you do.',
+    'That\'s not the answer. Try again, citizen!', 'I\'m a tree, and even I know that one!'];
+  const CIVI_GATE = ['Take your time. Groot has all day. Literally.', 'Psst. The answer is on the website you are about to visit.', 'I would help, but Groot is very strict.', 'Clipboard says: read the question twice.'];
+  const CAP = '<svg class="gate-cap" viewBox="0 0 110 46" aria-hidden="true"><path d="M10 38Q14 6 55 4Q96 6 100 38Z" fill="#1e1b4b"/><rect x="4" y="34" width="102" height="9" rx="4" fill="#111"/><circle cx="55" cy="21" r="8" fill="#facc15"/><path d="M55 15l2 4h4l-3 3 1 4-4-2-4 2 1-4-3-3h4z" fill="#92400e"/></svg>';
+  const GATE_KEY = 'ns_gate_ok';
+  const gateDone = () => { try { return sessionStorage.getItem(GATE_KEY) === '1'; } catch { return false; } };
+  const waiting = [];
+  NS.gateOpen = gateDone();
+  NS.afterGate = fn => NS.gateOpen ? fn() : waiting.push(fn);
+
+  if (!NS.gateOpen) {
+    const g = { wrong: 0, lock: null, last: '', used: [], cur: null, locked: false, inerted: [] };
+    const gate = document.createElement('div'); gate.id = 'gate'; gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-modal', 'true'); gate.setAttribute('aria-labelledby', 'gate-h');
+    gate.innerHTML = `<div class="gate-card"><div class="gate-title retro-only">NAGARSEVA_SECURITY.EXE</div>
+      <div class="gate-top"><div class="gate-groot" id="gateGroot"><div class="gate-img" id="gateImg"></div>${CAP}<div class="gate-badge">SECURITY</div></div>
+        <div class="gate-civi"><div class="bubble show" id="gateBub"></div><div class="mascot civi-box" id="gateCivi"></div></div></div>
+      <h1 id="gate-h">HALT! WHO GOES THERE?</h1>
+      <p class="gate-sub">Answer correctly to enter NagarSeva. Groot is on security duty!</p>
+      <p id="gateQ" class="gate-q" aria-live="polite"></p><div id="gateA" class="gate-opts" role="group" aria-labelledby="gateQ"></div>
+      <p id="gateMsg" class="gate-msg" role="status" aria-live="assertive"></p><p id="gateCount" class="gate-count" aria-live="polite"></p>
+      <p class="gate-tries" id="gateTries"></p></div>`;
+    document.body.append(gate);
+    g.inerted = [...document.body.children].filter(e => e !== gate && e.id !== 'dock' && e.id !== 'era-bar' && e.tagName !== 'SCRIPT'); g.inerted.forEach(e => { e.inert = true; });
+    const $g = s => gate.querySelector(s);
+    const gMood = (m, anim) => { const box = $g('#gateGroot'); box.dataset.mood = m; $g('#gateImg').innerHTML = NS.grootImg(m); $g('#gateCivi').innerHTML = NS.civiSVG(m === 'SUSPICIOUS' ? 'NEUTRAL' : m === 'WELCOME' ? 'HAPPY' : m);
+      if (anim && !reduce) { box.classList.remove('anim-bounce', 'anim-shake', 'anim-fade'); void box.offsetWidth; box.classList.add(m === 'HAPPY' ? 'anim-bounce' : m === 'GUARD' ? 'anim-fade' : 'anim-shake'); } };
+    const civiSay = t => { $g('#gateBub').innerHTML = `<b>Civi</b>${t}`; };
+    const tries = () => { $g('#gateTries').textContent = `Wrong answers: ${g.wrong} of 3`; };
+    function nextQ() {
+      if (g.used.length >= GATE_Q.length) g.used = [];                                  // no repeats until every question has been asked
+      const pool = GATE_Q.map((_, i) => i).filter(i => !g.used.includes(i)); const i = rnd(pool); g.used.push(i);
+      const q = GATE_Q[i]; g.cur = q;
+      const opts = [{ t: q.a, ok: true }, ...q.w.map(t => ({ t, ok: false }))].sort(() => Math.random() - .5);   // correct answer stays attached to its option
+      $g('#gateQ').textContent = q.q;
+      $g('#gateA').innerHTML = opts.map(o => `<button type="button" class="gate-opt" data-ok="${o.ok ? 1 : 0}"></button>`).join('');
+      $$('#gateA button', gate).forEach((b, n) => { b.textContent = opts[n].t; b.onclick = () => answer(b); });
+      tries(); const f = $g('#gateA button'); if (f && !g.locked) f.focus({ preventScroll: true });
+    }
+    function answer(btn) {
+      if (g.locked || g.lock) return;
+      if (btn.dataset.ok === '1') return pass();
+      g.wrong++; tries(); let t; do { t = rnd(REJECT); } while (t === g.last && REJECT.length > 1); g.last = t;
+      $g('#gateMsg').textContent = t; civiSay(rnd(CIVI_GATE));
+      if (g.wrong >= 3) return lockout();
+      gMood(g.wrong === 1 ? 'SUSPICIOUS' : 'ANNOYED', true); nextQ();
+    }
+    function lockout() {
+      if (g.lock) return;                                                                // never two intervals at once
+      g.locked = true; let s = 15; gMood('ANNOYED', true);
+      $$('#gateA button', gate).forEach(b => { b.disabled = true; });
+      $g('#gateMsg').textContent = 'SECURITY ALERT! Groot needs a 15-second break from you.';
+      const show = () => { $g('#gateCount').textContent = `Try again in ${s} second${s === 1 ? '' : 's'}…`; }; show();
+      g.lock = setInterval(() => {
+        s--; show();
+        if (s <= 0) { clearInterval(g.lock); g.lock = null; g.locked = false; g.wrong = 0; $g('#gateCount').textContent = ''; $g('#gateMsg').textContent = 'Break over. New question!'; gMood('GUARD', true); nextQ(); }
+      }, 1000);
+    }
+    function pass() {
+      g.locked = true; $$('#gateA button', gate).forEach(b => { b.disabled = true; });
+      $g('#gateMsg').textContent = 'Well, well! You know your NagarSeva. Welcome aboard!'; $g('#gateCount').textContent = '';
+      gMood('HAPPY', true); civiSay('We have a winner! 🎉'); try { sessionStorage.setItem(GATE_KEY, '1'); } catch {}
+      setTimeout(() => { gMood('WELCOME'); $g('#gateGroot').classList.add('step'); }, reduce ? 0 : 600);        // Groot steps aside
+      setTimeout(() => {
+        gate.classList.add('leaving');
+        setTimeout(() => { gate.remove(); g.inerted.forEach(e => { e.inert = false; }); NS.gateOpen = true;
+          setMood('WELCOME', { talk: false, ttl: 4000 }); say('Civi', 'Welcome aboard! 🎉 Groot is off duty.', 4000); say('Groot', 'I am Groot! (Welcome!)', 4000);
+          (document.querySelector('[data-brand]') || document.body).focus?.(); waiting.splice(0).forEach(fn => fn()); }, reduce ? 0 : 450);
+      }, reduce ? 300 : 2200);
+    }
+    addEventListener('pagehide', () => { clearInterval(g.lock); g.lock = null; });      // cleanup (the "unmount")
+    gMood('GUARD'); civiSay('Groot is on guard duty. Be polite.'); nextQ();
+  }
+  NS.afterGate(() => NS.takeover.schedule());
+
+  /* ================= Drop 8: Roast My Form ================= */
+  const ROAST = {
+    required: { roast: ['This field is emptier than a pothole repair promise. Give it something!', '{f}? Blank. Even the potholes have more going on.', 'An empty {f}? Bold. Also, required.'], why: '{f} is required.', fix: 'Type something in {f}.' },
+    min: { roast: ['That\'s a little too short to be useful. Give me a bit more!', 'Short and sweet, but crews need details. Expand {f}!', 'Is that all? Even a pothole sign has more words.'], why: '{f} needs at least {n} characters (you typed {len}).', fix: 'Add {d} more character(s).' },
+    max: { roast: ['That\'s a novel, not a report. Trim it down!', 'Easy there, Shakespeare. {f} has a limit.', 'Whoa, {f} is running longer than a road repair.'], why: '{f} can have at most {n} characters (you typed {len}).', fix: 'Remove {d} character(s).' },
+    email: { roast: ['That\'s not an email, that\'s a cry for help. Try name@example.com.', 'Email? That looks more like a typo with ambitions.'], why: '{f} must look like name@example.com.', fix: 'Use the format name@example.com.' },
+    phone: { roast: ['That phone number seems to have lost a few digits. Enter a valid 10-digit number.', 'Phone numbers have 10 digits. Yours is playing hide and seek.'], why: '{f} must be a 10-digit number.', fix: 'Enter exactly 10 digits, e.g. 9876543210.' },
+    range: { roast: ['That number is taking things a little too far!', 'Whoa, that number left the building.'], why: '{f} must be between {min} and {max}.', fix: 'Pick a value from {min} to {max}.' },
+    past: { roast: ['Time traveller? This date is already in the past!', 'That date has already happened. Try the future.'], why: '{f} cannot be in the past.', fix: 'Choose today or a future date.' },
+    filetype: { roast: ['That file type is not on the guest list!', 'I asked for a photo, not a mystery file.'], why: '{f} must be a JPG, PNG, WEBP, GIF, MP4 or WEBM file.', fix: 'Attach a photo or short video instead.' },
+    filesize: { roast: ['That file is taking things a little too far!', 'Whoa, that file is heavier than a pothole crater.'], why: '{f} must be {n} MB or smaller (yours is {len} MB).', fix: 'Pick a smaller file or compress it.' },
+  };
+  const COMPLIMENTS = ['Okay, now THAT is a well-filled form!', 'Look at you, getting everything right!', 'Finally, a form that makes sense. Excellent work!'];
+  const lastLine = {};
+  const pickNR = (key, arr) => { let t, n = 0; do { t = rnd(arr); } while (t === lastLine[key] && arr.length > 1 && ++n < 8); lastLine[key] = t; return t; };   // never the same line twice in a row
+  const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
+  const R = NS.roast = { errors: new Set(), wired: new WeakSet() };
+  const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm'];
+  function check(rule, el, label) {                                   // returns null if valid, else { roast, why, fix } for the FIRST failed rule
+    const isFile = el.type === 'file', v = isFile ? el.files[0] : (el.value || '').trim(); const len = isFile ? 0 : v.length, t = rule.type;
+    let bad = false, d = {};
+    if (t === 'required') bad = !v;
+    else if (t === 'min') { bad = len < rule.n; d = { n: rule.n, len, d: rule.n - len }; }
+    else if (t === 'max') { bad = len > rule.n; d = { n: rule.n, len, d: len - rule.n }; }
+    else if (t === 'email') bad = !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+    else if (t === 'phone') bad = !/^\d{10}$/.test(v.replace(/[\s-]/g, ''));
+    else if (t === 'range') { const n = Number(v); bad = Number.isNaN(n) || n < rule.min || n > rule.max; d = { min: rule.min, max: rule.max }; }
+    else if (t === 'past') { const dt = new Date(v + 'T00:00:00'), td = new Date(); td.setHours(0, 0, 0, 0); bad = dt < td; }
+    else if (t === 'filetype') bad = !ALLOWED.includes(v.type);
+    else if (t === 'filesize') { bad = v.size > rule.mb * 1048576; d = { n: rule.mb, len: (v.size / 1048576).toFixed(1) }; }
+    if (!bad) return null;
+    const P = ROAST[t], vars = { f: label, ...d };
+    return { roast: fill(pickNR('roast:' + label + t, P.roast), vars), why: fill(P.why, vars), fix: fill(P.fix, vars) };
+  }
+  function errEl(item) {
+    let e = document.getElementById('err-' + item.el.id);
+    if (!e) { e = document.createElement('p'); e.id = 'err-' + item.el.id; e.className = 'fld-err'; e.setAttribute('role', 'alert'); (item.anchor || item.el).after(e); }
+    return e;
+  }
+  function validateOne(item, speak) {
+    const empty = item.el.type === 'file' ? !item.el.files[0] : !(item.el.value || '').trim();
+    const optional = !item.rules.some(r => r.type === 'required');
+    let res = null; if (!(empty && optional)) for (const r of item.rules) { res = check(r, item.el, item.label); if (res) break; }   // rules run in order; first failure wins
+    item._res = res; const e = errEl(item), id = item.el.id;
+    if (res) {
+      e.innerHTML = `<b>${res.roast}</b><br><span>${res.why} ${res.fix}</span>`; e.hidden = false; item.el.setAttribute('aria-invalid', 'true'); item.el.setAttribute('aria-describedby', e.id);
+      (item.el.type === 'file' ? item.anchor : item.el)?.classList.add('fld-bad'); R.errors.add(id);
+      if (speak) { say('Civi', `${res.roast} ${res.fix}`, 5000); say('Groot', rnd(LINES.Groot.SMUG), 3500); }
+    } else { e.hidden = true; e.textContent = ''; item.el.removeAttribute('aria-invalid'); item.el.removeAttribute('aria-describedby'); (item.el.type === 'file' ? item.anchor : item.el)?.classList.remove('fld-bad'); R.errors.delete(id); }
+    return !res;
+  }
+  function mood() {
+    if (R.errors.size) setMood('SMUG', { talk: false });                                  // stays SMUG while any error remains
+    else { NS.clearMood(); setMood('HAPPY', { talk: false, ttl: 3000 }); }                 // all fixed -> both mascots HAPPY
+  }
+  R.validateForm = spec => {
+    let first = null;
+    spec.forEach(item => {
+      if (!validateOne(item, false) && !first) first = item;
+      if (!R.wired.has(item.el)) { R.wired.add(item.el);                                    // revalidate while editing (wired once, no duplicates)
+        item.el.addEventListener(item.el.type === 'file' ? 'change' : 'input', () => { if (!R.touched) return; validateOne(item, true); mood(); });
+      }
+    });
+    R.touched = true; mood();
+    if (first) { say('Civi', `${first._res.roast} ${first._res.fix}`, 6000); say('Groot', rnd(LINES.Groot.SMUG), 4000); first.el.focus?.(); }
+    return !first;
+  };
+  R.success = () => { R.errors.clear(); R.touched = false; const t = pickNR('compliment', COMPLIMENTS); NS.clearMood(); setMood('HAPPY', { talk: false, ttl: 5000 }); say('Civi', t, 5000); say('Groot', 'I am Groot! (Beautiful form.)', 4000); return t; };
+  R.serverError = msg => { setMood('SAD', { talk: false, ttl: 4500 }); say('Civi', `The server rejected that: ${msg}. Not your fault... probably.`, 5500); say('Groot', 'I am Groot… (Server problems.)', 4000); };
+
   render(false);
 })();

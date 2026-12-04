@@ -87,7 +87,12 @@ $("#geo").onclick = () => navigator.geolocation.getCurrentPosition(p => { pos = 
   $("#geo-l").textContent = "Location attached"; $("#geo-s").hidden = false; $("#geo-s").textContent = `Pinned: ${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)}`; }, () => alert("Location permission denied"));
 $("#file").onchange = e => $("#file-n").textContent = e.target.files[0] ? "Attached: " + e.target.files[0].name : "JPG, PNG, WEBP, GIF, MP4 or WEBM up to 8 MB";
 $("#form").onsubmit = async e => {
-  e.preventDefault(); $("#err").hidden = true; window.__formBusy = true;
+  e.preventDefault(); $("#err").hidden = true;
+  const spec = [{ el: $("#desc"), label: "Description", rules: [{ type: "required" }, { type: "min", n: 10 }, { type: "max", n: 1000 }] },
+    { el: $("#addr"), label: "Location", rules: [{ type: "max", n: 120 }] },
+    { el: $("#file"), label: "Photo or video", anchor: $("#file-drop"), rules: [{ type: "filetype" }, { type: "filesize", mb: 8 }] }];
+  if (!NS.roast.validateForm(spec)) return;                      // invalid input never reaches the backend
+  window.__formBusy = true;
   const f = new FormData(e.target), body = { voter, description: $("#desc").value, ...pos };
   const ty = f.get("type"), sv = f.get("severity"), ad = $("#addr").value.trim();
   if (ty) body.type = ty; if (sv) body.severity = sv; if (ad) body.address = ad;
@@ -100,8 +105,8 @@ $("#form").onsubmit = async e => {
     $("#done-text").textContent = i.merged ? "We found a similar open report and counted yours as an upvote, so crews see how many neighbors are affected."
       : `Classified as ${TYPE[i.type][0].toLowerCase()} (${i.severity}) and routed to ${i.department}${i.sla_due_at ? ` — response SLA ${slaText(i).replace("SLA: ", "")}` : ""}.`;
     $("#done").hidden = false; $("#form").hidden = true; e.target.reset(); $("#file-n").textContent = "JPG, PNG, WEBP, GIF, MP4 or WEBM up to 8 MB";
-    pos = {}; $("#geo-l").textContent = "Use my location"; $("#geo-s").hidden = true; await load();
-  } catch (x) { $("#err").textContent = x; $("#err").hidden = false; }
+    pos = {}; $("#geo-l").textContent = "Use my location"; $("#geo-s").hidden = true; await load(); NS.roast.success();
+  } catch (x) { $("#err").textContent = x; $("#err").hidden = false; NS.roast.serverError(x); }
   window.__formBusy = false;
 };
 $("#again").onclick = () => { $("#done").hidden = true; $("#form").hidden = false; };
