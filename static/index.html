@@ -1,21 +1,24 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Civic Issue Reporter</title>
+<title>NagarSeva — Civic Issue Reporter</title>
+<script>try{document.documentElement.classList.add("era-"+(localStorage.era||"now"))}catch(e){document.documentElement.classList.add("era-now")}</script>
 <script src="https://cdn.tailwindcss.com/3.4.16?plugins=forms"></script>
 <script src="/static/theme.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@600;700&family=Instrument+Sans:wght@400;600&family=Source+Code+Pro:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&family=Rajdhani:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/eras.css">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
 <style>.material-symbols-outlined{display:inline-block;width:1em;height:1em;line-height:1!important;box-sizing:content-box;overflow:hidden;white-space:nowrap;vertical-align:middle}[hidden]{display:none!important}</style>
 </head>
-<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+<body data-ctx="citizen" class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
 <div class="min-h-screen flex flex-col">
 
 <header class="sticky top-0 z-40 border-b border-outline bg-surface">
   <div class="max-w-[1280px] mx-auto px-4 md:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
-    <a href="#/" class="inline-flex items-center gap-gutter-sm rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+    <a href="#/" data-brand class="inline-flex items-center gap-gutter-sm rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
       <span class="w-9 h-9 rounded-md bg-primary-container border border-primary/40 flex items-center justify-center text-primary"><span class="material-symbols-outlined text-[22px]">owl</span></span>
-      <span class="font-headline text-title-lg tracking-tight">Civic Issue Reporter</span>
+      <span class="font-headline text-title-lg tracking-tight">NagarSeva</span>
     </a>
     <nav id="nav" aria-label="Primary" class="hidden md:flex items-center gap-gutter-xs"></nav>
     <div class="flex items-center gap-gutter-sm">
@@ -36,7 +39,7 @@
       <h1 class="font-headline text-display-lg-mobile md:text-display-lg">Make your neighborhood better.</h1>
       <p class="text-body-lg text-on-surface-variant">Spot a pothole, dark streetlight, or overflowing bin? Log it in seconds and track repairs alongside your neighbors.</p>
     </div>
-    <a href="#/report" class="shrink-0 inline-flex items-center justify-center gap-gutter-sm px-6 py-3.5 rounded-md bg-primary text-on-primary font-label text-label-lg shadow-[0_0_20px_rgba(183,255,42,0.14)] hover:bg-secondary">
+    <a href="#/report" id="hero-report" class="shrink-0 inline-flex items-center justify-center gap-gutter-sm px-6 py-3.5 rounded-md bg-primary text-on-primary font-label text-label-lg shadow-[0_0_20px_rgba(183,255,42,0.14)] hover:bg-secondary">
       <span class="material-symbols-outlined text-[20px]">add_circle</span>Report an Issue</a>
   </section>
   <section id="stats" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md"></section>
@@ -49,24 +52,21 @@
       <ul id="recent" class="flex flex-col gap-gutter-sm"></ul>
     </section>
     <aside class="lg:col-span-4 flex flex-col gap-gutter-lg">
-      <section class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md">
-        <div class="flex items-center justify-between"><h2 class="font-headline text-title-lg">CivicOwl</h2>
-          <span id="owl-mood" class="px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container border border-primary/30 font-label text-label-md">Mood: Helpful</span></div>
-        <div class="flex items-start gap-gutter-md">
-          <div class="w-16 h-16 rounded-lg bg-primary-container border border-primary/40 flex items-center justify-center text-primary shrink-0"><span class="material-symbols-outlined text-[40px]">owl</span></div>
-          <p id="owl-say" class="flex-1 rounded-lg bg-surface-container-high border border-outline p-gutter-md text-body-md"></p>
-        </div>
-        <div class="pt-gutter-sm border-t border-outline flex items-center justify-between gap-gutter-sm">
-          <span class="text-label-md text-on-surface-variant">Mascot mood</span>
-          <div id="owl-btns" class="flex items-center gap-1.5"></div>
-        </div>
+      <section class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md mood-card">
+        <div class="flex items-center justify-between"><h2 class="font-headline text-title-lg">Civi &amp; Groot</h2>
+          <span class="px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container border border-primary/30 font-label text-label-md">Mood: <span data-mood-label>HAPPY</span></span></div>
+        <div class="flex items-end justify-center gap-gutter-lg"><div class="mascot groot-box" data-groot></div><div class="mascot civi-box" data-civi></div></div>
+        <p class="text-body-md text-on-surface-variant">Civi is the civic watchdog; Groot is NagarSeva’s nature guardian. They react to what you do — leave them alone for 15 seconds, or chase a button, and see.</p>
+        <div class="pt-gutter-sm border-t border-outline flex items-center justify-between gap-gutter-sm flex-wrap">
+          <span class="text-label-md text-on-surface-variant">Preview mood</span><div id="owl-btns" class="flex flex-wrap items-center gap-1.5"></div></div>
       </section>
+      <a id="rating-preview" href="#/feedback" class="rounded-xl bg-surface-container border border-outline p-gutter-md flex flex-col gap-1 hover:border-primary" aria-label="Open the Feedback Ledger"></a>
       <a href="#/game" class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md hover:border-primary transition-colors duration-state-change">
         <div class="flex items-start justify-between gap-gutter-sm"><div class="flex flex-col gap-1">
           <span class="self-start px-2.5 py-0.5 rounded-full bg-primary-container text-primary font-label text-label-md">Mini-Game</span>
           <h3 class="font-headline text-title-lg">Hire or Fire — Interview Showdown</h3></div>
           <span class="material-symbols-outlined text-primary text-[22px]">arrow_forward</span></div>
-        <p class="text-body-md text-on-surface-variant">Take a break: coach CivicOwl through a timed city panel interview against RedTape311.</p>
+        <p class="text-body-md text-on-surface-variant">Take a break: Groot faces FOX in a timed interview. Win FOX over with wit — or get shown the door.</p>
         <div class="flex items-center justify-between pt-gutter-sm border-t border-outline text-label-md"><span class="text-on-surface-variant">Your record: <strong id="rec" class="text-on-surface font-mono"></strong></span><span class="text-primary">Enter arena</span></div>
       </a>
     </aside>
@@ -90,7 +90,7 @@
           <div id="cats" class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm"></div></fieldset>
         <div class="flex flex-col gap-gutter-xs"><label for="desc" class="font-label text-label-lg">Description <span class="text-primary">*</span></label>
           <textarea id="desc" required rows="4" placeholder="e.g. Dangerous pothole on MG Road near the school" class="w-full rounded-md bg-surface-container-low border border-outline px-4 py-3 text-body-md placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none"></textarea>
-          <span class="text-body-md text-on-surface-variant">Pick no category and CivicOwl's AI will classify it for you.</span></div>
+          <span class="text-body-md text-on-surface-variant">Pick no category and Civi's AI will classify it for you.</span></div>
         <div class="flex flex-col gap-gutter-sm"><label for="addr" class="font-label text-label-lg">Location</label>
           <div class="flex flex-col sm:flex-row gap-gutter-sm">
             <input id="addr" placeholder="Street, landmark or neighborhood (optional, read from the text if blank)" class="flex-1 rounded-md bg-surface-container-low border border-outline px-4 py-3 text-body-md placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none">
@@ -109,8 +109,8 @@
       </form>
     </section>
     <aside class="lg:col-span-4 rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md">
-      <div class="flex items-center justify-between"><h2 class="font-headline text-title-lg">CivicOwl Tips</h2><span class="px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-md">Attentive</span></div>
-      <div class="flex items-start gap-gutter-md"><div class="w-14 h-14 rounded-lg bg-primary-container border border-primary/40 flex items-center justify-center text-primary shrink-0"><span class="material-symbols-outlined text-[34px]">owl</span></div>
+      <div class="flex items-center justify-between"><h2 class="font-headline text-title-lg">Civi’s Tips</h2><span class="px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-md">Attentive</span></div>
+      <div class="flex items-start gap-gutter-md"><div class="mascot civi-box shrink-0" data-civi></div>
         <p class="rounded-lg bg-surface-container-high border border-outline p-3 text-body-md">“Include the nearest cross-street or landmark so field crews find the exact spot on the first visit.”</p></div>
       <ul class="flex flex-col gap-2 text-body-md text-on-surface-variant pt-gutter-sm border-t border-outline">
         <li class="flex items-center gap-2"><span class="material-symbols-outlined text-primary text-[18px]">check</span>Photos help crews bring the right tools</li>
@@ -139,44 +139,24 @@
 </div>
 
 <!-- GAME -->
-<div data-view="game" class="flex flex-col gap-gutter-lg" hidden>
-  <section class="rounded-xl bg-surface-container border border-primary/40 p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
-    <div class="flex flex-col gap-1"><span class="self-start inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-primary-container text-primary font-label text-label-md"><span class="material-symbols-outlined text-[16px]">sports_esports</span>Playable Bonus Mode</span>
-      <h1 class="font-headline text-display-lg-mobile md:text-display-lg">Hire or Fire — Interview Showdown</h1>
-      <p class="text-body-md text-on-surface-variant">Defend CivicOwl’s neighborhood-first approach against <strong>BureauPigeon</strong> from RedTape311.</p></div>
-    <div class="flex items-center gap-gutter-md rounded-lg bg-surface-container-low border border-outline px-5 py-3 shrink-0">
-      <div class="text-center"><span class="block font-label text-label-md text-on-surface-variant">Wins</span><span id="g-w" class="font-mono text-headline-md text-primary"></span></div>
-      <div class="w-px h-8 bg-outline"></div>
-      <div class="text-center"><span class="block font-label text-label-md text-on-surface-variant">Losses</span><span id="g-l" class="font-mono text-headline-md text-error"></span></div></div>
-  </section>
-  <section class="rounded-xl bg-surface-container border border-outline p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg">
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-center">
-      <div class="rounded-lg bg-surface-container-low border border-outline p-gutter-md flex items-center gap-gutter-md">
-        <div class="w-14 h-14 rounded-lg bg-primary-container border border-primary/50 flex items-center justify-center text-primary shrink-0"><span class="material-symbols-outlined text-[32px]">owl</span></div>
-        <div class="flex-1 flex flex-col gap-1.5"><div class="flex justify-between"><span class="font-headline text-title-md">CivicOwl</span><span id="g-c" class="font-mono text-mono-sm text-primary"></span></div>
-          <span class="text-label-md text-on-surface-variant">Confidence</span><div class="w-full h-2.5 rounded-full bg-surface-container-high overflow-hidden"><div id="g-cb" class="h-full bg-primary transition-all duration-surface-enter"></div></div></div></div>
-      <div class="flex flex-col items-center gap-1 py-2"><span class="font-label text-label-md text-on-surface-variant uppercase tracking-wider">Round <span id="g-r">1</span> of 3</span>
-        <div class="px-5 py-2 rounded-full bg-surface-container-high border border-primary/40 flex items-center gap-2"><span class="material-symbols-outlined text-primary text-[20px]">timer</span><span id="g-t" class="font-mono text-headline-md"></span></div></div>
-      <div class="rounded-lg bg-surface-container-low border border-outline p-gutter-md flex items-center gap-gutter-md">
-        <div class="w-14 h-14 rounded-lg bg-surface-container-high border border-outline flex items-center justify-center text-on-surface-variant shrink-0"><span class="material-symbols-outlined text-[32px]">flutter_dash</span></div>
-        <div class="flex-1 flex flex-col gap-1.5"><div class="flex justify-between"><span class="font-headline text-title-md">BureauPigeon</span><span id="g-p" class="font-mono text-mono-sm text-warning"></span></div>
-          <span class="text-label-md text-on-surface-variant">Interviewer Patience</span><div class="w-full h-2.5 rounded-full bg-surface-container-high overflow-hidden"><div id="g-pb" class="h-full bg-warning transition-all duration-surface-enter"></div></div></div></div>
-    </div>
-    <div class="rounded-xl bg-surface-container-low border border-outline p-gutter-lg flex flex-col gap-gutter-sm"><span class="font-label text-label-md text-primary">BureauPigeon asks:</span>
-      <p id="g-q" class="font-headline text-headline-md"></p></div>
-    <div id="g-a" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md"></div>
-    <div id="g-res" role="status" hidden class="rounded-xl bg-primary-container border border-primary/40 p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
-      <div class="flex flex-col gap-1"><span id="g-rb" class="font-label text-label-md text-primary uppercase"></span><p id="g-rt" class="font-title text-title-lg text-on-primary-container"></p></div>
-      <button id="g-next" type="button" class="px-5 py-3 rounded-md bg-primary text-on-primary font-label text-label-lg hover:bg-secondary shrink-0"></button></div>
-  </section>
+<div data-view="game" class="flex flex-col gap-gutter-lg" hidden><div id="game-root" class="flex flex-col gap-gutter-lg"></div></div>
+
+<!-- FEEDBACK -->
+<div data-view="feedback" class="flex flex-col gap-gutter-lg" hidden>
+  <div class="flex flex-col gap-1.5"><h1 class="font-headline text-display-lg-mobile md:text-display-lg">Feedback Ledger</h1>
+    <p class="text-body-lg text-on-surface-variant">What citizens say about NagarSeva — one shared ledger for everyone.</p></div>
+  <section id="fb-summary" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch"></section>
+  <section id="fb-list" aria-label="Reviews, newest first" class="flex flex-col gap-gutter-md"></section>
 </div>
 
 </main>
 <footer class="border-t border-outline bg-surface-container-low">
   <div class="max-w-[1280px] mx-auto px-4 md:px-gutter-lg py-gutter-lg flex flex-col sm:flex-row justify-between gap-gutter-md text-body-md text-on-surface-variant">
-    <p>Civic Issue Reporter · Transparent neighborhood maintenance tracking.</p>
+    <p>NagarSeva · Civic Issue Reporter · Transparent neighborhood maintenance tracking.</p>
     <div class="flex gap-gutter-md"><a href="#/report" class="hover:text-on-surface">Submit a report</a><a href="#/community" class="hover:text-on-surface">Community feed</a><a href="/officer" class="hover:text-on-surface">Officer</a></div></div>
 </footer>
 </div>
+<script src="/static/shared.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/game.js"></script>
 </body></html>

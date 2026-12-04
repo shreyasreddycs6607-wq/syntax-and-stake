@@ -17,6 +17,11 @@ issue from Reported to Fixed. One officer dashboard handles the rest.
 - **Notifications**: department, reporter and officer events are stored and shown in the dashboard feed.
 - **Officer dashboard** (`/officer`): stats, issues sorted by urgency, filters, status/department controls, escalate, notification feed.
 
+## Deploy on Render
+New → Blueprint → pick this repo (uses `render.yaml`). Open the service's Environment tab to read the generated `OFFICER_TOKEN`
+(the officer dashboard password). Free tier uses SQLite, so reports and uploads reset on each redeploy or restart;
+set `DATABASE_URL` to a Render Postgres for persistence (uploads still need a disk).
+
 ## Config
 - `OFFICER_TOKEN`: dashboard password sent as `X-Officer-Token` (default `officer-dev`; change it for any real use).
 - `DATABASE_URL`: default is local SQLite. Use Postgres with pgvector for production, e.g.

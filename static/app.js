@@ -31,7 +31,7 @@ const upBtn = (i, cls = "") => { const on = voted.includes(i.tracking_id);
   return `<button type="button" data-vote="${i.tracking_id}" aria-pressed="${on}" class="${cls} inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full font-label text-label-md shrink-0 ${on ? "bg-primary text-on-primary" : "bg-surface-container-high border border-outline hover:border-primary"}"><span class="material-symbols-outlined text-[16px]">arrow_upward</span><span class="font-mono text-mono-sm">${i.upvotes}</span></button>`; };
 
 // ---------- routing ----------
-const ROUTES = [["#/", "Dashboard", "dash"], ["#/report", "Report an Issue", "report"], ["#/community", "Community Reports", "community"], ["#/game", "Interview Challenge", "game"]];
+const ROUTES = [["#/", "Dashboard", "dash"], ["#/report", "Report an Issue", "report"], ["#/community", "Community Reports", "community"], ["#/feedback", "Feedback", "feedback"], ["#/game", "Interview Challenge", "game"]];
 function route() {
   const h = location.hash || "#/"; const cur = (ROUTES.find(r => r[0] === h) || ROUTES[0])[2];
   $$("[data-view]").forEach(v => v.hidden = v.dataset.view !== cur);
@@ -39,7 +39,8 @@ function route() {
   $("#nav").innerHTML = ROUTES.map(r => link(r)).join("");
   $("#mnav").innerHTML = ROUTES.map(r => link(r, 1)).join("") + '<a href="/officer" class="px-3 py-2.5 rounded-md text-on-surface-variant font-label text-label-lg">Officer dashboard</a>';
   $("#mnav").hidden = true; $("#menu-btn").setAttribute("aria-expanded", "false");
-  if (cur === "game") startGame();
+  NS.setBase(cur === "feedback" ? NS.reviewStats().mood : "HAPPY");
+  if (cur === "feedback") feedback();
   render(); scrollTo(0, 0);
 }
 $("#menu-btn").onclick = () => { const m = $("#mnav"); m.hidden = !m.hidden; $("#menu-btn").setAttribute("aria-expanded", String(!m.hidden)); };
@@ -60,10 +61,6 @@ document.addEventListener("click", async e => {
 });
 
 // ---------- dashboard ----------
-const MOODS = { Helpful: () => { const f = issues.filter(i => i.status === "fixed").length; return `Hoo-ray! ${f} issue${f === 1 ? "" : "s"} fixed so far and ${issues.length - f} still open. Spot anything on your walk home?`; },
-  Focused: () => "Adding a clear cross-street or landmark helps crews arrive twice as fast.",
-  Proud: () => `${issues.length} reports and ${voted.length} of your upvotes — your voice keeps the city prioritizing what matters.` };
-let mood = "Helpful";
 function dash() {
   const open = issues.filter(i => i.status !== "fixed"), fixed = issues.length - open.length;
   const week = issues.filter(i => Date.now() - D(i.created_at) < 6048e5).length, prog = issues.filter(i => i.status === "in_progress").length;
@@ -75,9 +72,9 @@ function dash() {
     card("Your upvotes", "thumb_up", "text-info", mine.length, `${mineFixed} fixed so far`);
   const recent = [...issues].sort((a, b) => D(b.created_at) - D(a.created_at)).slice(0, 4);
   $("#recent").innerHTML = recent.map(i => `<li class="rounded-lg bg-surface-container-low border border-outline p-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md hover:border-outline-variant"><div class="flex flex-col gap-1.5"><div class="flex flex-wrap items-center gap-gutter-sm">${badge(i.status)}${chip(TYPE[i.type][0])}${flags(i)}</div><a href="#/community" data-select="${i.tracking_id}" class="font-title text-title-md hover:text-primary">${esc(title(i.description))}</a><p class="text-body-md text-on-surface-variant">${meta(i)}</p></div>${upBtn(i, "self-start sm:self-center")}</li>`).join("") || '<li class="text-on-surface-variant text-body-md">No reports yet — be the first.</li>';
-  $("#owl-mood").textContent = "Mood: " + mood; $("#owl-say").textContent = "“" + MOODS[mood]() + "”";
-  $("#owl-btns").innerHTML = Object.keys(MOODS).map(m => `<button type="button" data-mood="${m}" class="px-2.5 py-1 rounded-sm font-label text-label-md ${m === mood ? "bg-primary text-on-primary" : "bg-surface-container-low border border-outline text-on-surface-variant hover:text-on-surface"}">${m}</button>`).join("");
-  $$("[data-mood]").forEach(b => b.onclick = () => { mood = b.dataset.mood; dash(); });
+  $("#owl-btns").innerHTML = ["HAPPY", "BORED", "NEUTRAL", "SAD"].map(m => `<button type="button" data-mood="${m}" class="px-2.5 py-1 rounded-sm font-label text-label-md bg-surface-container-low border border-outline text-on-surface-variant hover:text-on-surface">${m[0] + m.slice(1).toLowerCase()}</button>`).join("");
+  $$("[data-mood]").forEach(b => b.onclick = () => NS.setMood(b.dataset.mood, { ttl: 5000 }));
+  const st = NS.reviewStats(); $("#rating-preview").innerHTML = `<span class="flex items-center gap-2"><span class="font-headline text-title-lg">${st.avg.toFixed(1)}</span><span class="flex">${NS.stars(st.avg)}</span></span><span class="text-body-md text-on-surface-variant">${st.count} reviews · Open Feedback Ledger →</span>`;
   const g = store("game", { w: 0, l: 0 }); $("#rec").textContent = `${g.w}W – ${g.l}L`;
 }
 
@@ -90,7 +87,7 @@ $("#geo").onclick = () => navigator.geolocation.getCurrentPosition(p => { pos = 
   $("#geo-l").textContent = "Location attached"; $("#geo-s").hidden = false; $("#geo-s").textContent = `Pinned: ${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)}`; }, () => alert("Location permission denied"));
 $("#file").onchange = e => $("#file-n").textContent = e.target.files[0] ? "Attached: " + e.target.files[0].name : "JPG, PNG, WEBP, GIF, MP4 or WEBM up to 8 MB";
 $("#form").onsubmit = async e => {
-  e.preventDefault(); $("#err").hidden = true;
+  e.preventDefault(); $("#err").hidden = true; window.__formBusy = true;
   const f = new FormData(e.target), body = { voter, description: $("#desc").value, ...pos };
   const ty = f.get("type"), sv = f.get("severity"), ad = $("#addr").value.trim();
   if (ty) body.type = ty; if (sv) body.severity = sv; if (ad) body.address = ad;
@@ -105,6 +102,7 @@ $("#form").onsubmit = async e => {
     $("#done").hidden = false; $("#form").hidden = true; e.target.reset(); $("#file-n").textContent = "JPG, PNG, WEBP, GIF, MP4 or WEBM up to 8 MB";
     pos = {}; $("#geo-l").textContent = "Use my location"; $("#geo-s").hidden = true; await load();
   } catch (x) { $("#err").textContent = x; $("#err").hidden = false; }
+  window.__formBusy = false;
 };
 $("#again").onclick = () => { $("#done").hidden = true; $("#form").hidden = false; };
 
@@ -136,38 +134,30 @@ async function detail() {
     <ol class="flex flex-col gap-3 border-l border-outline ml-2 pl-4">${[...i.timeline].reverse().map((t, n) => `<li class="relative"><span class="w-2.5 h-2.5 rounded-full ${n ? "bg-outline-variant" : "bg-primary"} absolute -left-[21px] top-1.5"></span><p class="font-label text-label-md">${STATUS[t.status][0]}${t.note ? " — " + esc(t.note) : ""}</p><p class="text-body-md text-on-surface-variant">${D(t.at).toLocaleString()}${t.by ? " · " + esc(t.by) : ""}</p></li>`).join("")}</ol></div>`;
 }
 
-// ---------- Hire or Fire mini-game ----------
-const ROUNDS = [
-  { q: "At RedTape311, we require 14 PDF forms before fixing a pothole. Why does CivicOwl let residents report one in 20 seconds?", witty: "Because potholes don’t wait for fax machines, sir.", safe: "Fast intake with clear photos helps crews dispatch accurately.", cringe: "Honestly, I just wing it and hope a pigeon delivers the ticket." },
-  { q: "Deadlines are more of a suggestion. Why does CivicOwl escalate overdue issues automatically?", witty: "Because deadlines should have teeth, not just feathers.", safe: "Escalation keeps every report accountable to its department.", cringe: "I escalate things when I feel like it. Mostly Tuesdays." },
-  { q: "Duplicate reports build character. Why does CivicOwl merge them into upvotes?", witty: "One pothole, one ticket, a hundred voices. The math is on our side.", safe: "Merging duplicates shows crews which problems matter most.", cringe: "Merge? I just close the tab and hope for the best." },
-];
-const FX = { witty: [20, 15, "Witty", "BureauPigeon chuckled despite himself."], safe: [10, -5, "Safe", "Solid, practical answer."], cringe: [-35, -40, "Cringe", "BureauPigeon stamped “REJECTED” on the clipboard."] };
-let G = null, timer = null;
-function startGame() { clearInterval(timer); G = { r: 0, c: 75, p: 65 }; round(); }
-function meters() {
-  const rec = store("game", { w: 0, l: 0 });
-  $("#g-c").textContent = G.c + "%"; $("#g-cb").style.width = G.c + "%"; $("#g-p").textContent = G.p + "%"; $("#g-pb").style.width = G.p + "%";
-  $("#g-w").textContent = rec.w; $("#g-l").textContent = rec.l;
-}
-function round() {
-  const R = ROUNDS[G.r]; let sec = 18; $("#g-res").hidden = true; $("#g-r").textContent = G.r + 1; $("#g-q").textContent = "“" + R.q + "”";
-  $("#g-t").textContent = "00:18";
-  $("#g-a").innerHTML = ["witty", "safe", "cringe"].map(k => `<button type="button" data-ans="${k}" class="rounded-xl bg-surface-container-high border border-outline ${k === "cringe" ? "hover:border-error" : "hover:border-primary"} p-gutter-lg text-left flex flex-col gap-2 transition-colors"><span class="self-start px-2.5 py-0.5 rounded-full font-label text-label-md ${k === "witty" ? "bg-primary-container text-primary" : k === "safe" ? "bg-info-container text-on-info-container" : "bg-error-container text-on-error-container"}">${FX[k][2]}</span><span class="font-title text-title-md">“${R[k]}”</span></button>`).join("");
-  $$("[data-ans]").forEach(b => b.onclick = () => answer(b.dataset.ans));
-  meters(); clearInterval(timer);
-  timer = setInterval(() => { sec--; $("#g-t").textContent = "00:" + String(Math.max(sec, 0)).padStart(2, "0"); if (sec <= 0) answer("cringe", true); }, 1000);
-}
-function answer(k, late) {
-  clearInterval(timer); const [dc, dp, , line] = FX[k];
-  G.c = Math.max(0, Math.min(100, G.c + dc)); G.p = Math.max(0, Math.min(100, G.p + dp)); meters();
-  $$("[data-ans]").forEach(b => b.disabled = true);
-  const over = G.p === 0 || G.r === ROUNDS.length - 1, win = G.p > 0 && G.c >= 50;
-  $("#g-res").hidden = false; $("#g-rb").textContent = over ? (win ? "HIRED!" : "FIRED!") : "Round " + (G.r + 1);
-  $("#g-rt").textContent = (late ? "Time’s up! " : "") + line + (over ? (win ? " CivicOwl wins the contract!" : " CivicOwl is out of the running.") : "");
-  if (over) { const rec = store("game", { w: 0, l: 0 }); win ? rec.w++ : rec.l++; localStorage.game = JSON.stringify(rec); meters(); }
-  $("#g-next").textContent = over ? "Rematch" : "Next round";
-  $("#g-next").onclick = () => { if (over) startGame(); else { G.r++; round(); } };
+// ---------- Feedback Ledger (one shared page) ----------
+window.NS_FALLBACK = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#3b4a3b"/><circle cx="20" cy="15" r="7" fill="#b7ff2a"/><path d="M6 38c2-10 26-10 28 0z" fill="#b7ff2a"/></svg>');
+function feedback() {
+  const r = NS.reviews(), st = NS.reviewStats(), a = st.avg.toFixed(1);
+  const say = st.mood === "HAPPY" ? "Citizens love us! Keep the momentum going." : st.mood === "NEUTRAL" ? `An average of ${a} — solid, and we can still do better.` : "Ouch. Time to listen and improve.";
+  const gsay = st.mood === "HAPPY" ? "I am Groot! (Blooming!)" : st.mood === "NEUTRAL" ? "I am Groot. (Neutral, but hopeful.)" : "I am Groot… (Sad leaves.)";
+  $("#fb-summary").innerHTML = `<article class="lg:col-span-5 rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+      <h2 class="font-label text-label-md text-on-surface-variant uppercase tracking-wider">Average rating</h2>
+      <p class="font-headline text-display-lg tabular-nums"><span id="fb-avg">${a}</span><span class="text-title-lg text-on-surface-variant"> / 5</span></p>
+      <div class="flex gap-1" role="img" aria-label="${a} out of 5 stars">${NS.stars(st.avg)}</div>
+      <div class="bar" role="progressbar" aria-label="Average rating" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${a}"><i style="width:${st.avg / 5 * 100}%"></i></div>
+      <p class="text-body-md text-on-surface-variant"><span id="fb-count">${st.count}</span> reviews · mascot mood: <strong data-mood-label>${st.mood}</strong></p></article>
+    <article class="lg:col-span-7 rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md mood-card">
+      <h2 class="font-headline text-title-lg">Civi &amp; Groot react</h2>
+      <div class="flex items-end gap-gutter-lg flex-wrap"><div class="mascot groot-box" data-groot></div><div class="mascot civi-box" data-civi></div>
+        <div class="flex-1 min-w-[200px] flex flex-col gap-2"><p class="rounded-lg bg-surface-container-high border border-outline p-3 text-body-md"><b class="text-primary">Civi:</b> “${esc(say)}”</p>
+          <p class="rounded-lg bg-surface-container-high border border-outline p-3 text-body-md"><b class="text-primary">Groot:</b> ${esc(gsay)}</p></div></div></article>`;
+  $("#fb-list").innerHTML = r.map(x => `<article class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex gap-gutter-md">
+      <img src="${esc(x.url)}" alt="Reviewer photo" loading="lazy" onerror="this.onerror=null;this.src=NS_FALLBACK" class="w-14 h-14 rounded-full object-cover border border-outline shrink-0">
+      <div class="flex-1 flex flex-col gap-2"><div class="flex flex-wrap items-center gap-gutter-sm"><span class="flex gap-0.5" role="img" aria-label="${x.rating} out of 5 stars">${NS.stars(x.rating)}</span><time class="font-mono text-mono-sm text-on-surface-variant" datetime="${new Date(x.ts * 1000).toISOString()}">${esc(x.when)}</time></div>
+        <p class="text-body-lg">“${esc(x.comment)}”</p>
+        <div class="flex items-start gap-2 rounded-lg bg-surface-container-high border border-outline p-3"><span class="material-symbols-outlined text-primary text-[20px]">owl</span><p class="text-body-md"><b>Civi:</b> ${esc(x.reaction)}</p></div></div></article>`).join("");
+  NS.render(false);
 }
 
+NS.runaway($("#hero-report"));
 route(); load();
