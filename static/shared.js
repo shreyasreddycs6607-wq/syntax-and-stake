@@ -37,6 +37,7 @@
 
   /* ================= Mascots: Civi (blue owl), Groot, FOX ================= */
   NS.civiSVG = (mood = 'HAPPY', ceo = get('ceo', '0') === '1') => {
+    if (window.M3D) return M3D.html('owl', mood, { ceo });   // 3D owl (static/mascot3d.js); falls back to the SVG below
     const m = ({ GUARD: 'NEUTRAL', WELCOME: 'HAPPY', SUSPICIOUS: 'ANNOYED' })[mood] || mood, ink = '#1e3a8a';
     const white = m === 'SCARED' ? 12 : 10, pup = m === 'SCARED' ? 2.5 : m === 'ANNOYED' ? 3.5 : 4.5;
     const eyes = [38, 62].map((x, i) => {
@@ -72,7 +73,7 @@ ${eyes}${lids}${brows}<path d="M45 50h10l-5 10z" fill="#f59e0b"/>${mouth}${extra
 <path d="M20 90Q50 104 80 90L84 104Q50 116 16 104z" fill="#7c3aed"/><rect x="38" y="96" width="24" height="12" rx="3" fill="${n}"/><text x="50" y="106" font-size="9" font-weight="700" text-anchor="middle" fill="#ff9d3d" font-family="sans-serif">FOX</text></svg>`;
   };
   const GROOT = { HAPPY: 'happy', BORED: 'sad', MISSED: 'calm', ANNOYED: 'happy', NEUTRAL: 'calm', SAD: 'sad', SCARED: 'scared', GUARD: 'calm', SUSPICIOUS: 'sad', WELCOME: 'happy', SMUG: 'sad' };
-  NS.grootImg = (mood = 'HAPPY', cls = '') => `<img class="g ${cls}" data-mood="${mood}" src="/static/img/groot_${GROOT[mood]}.webp" alt="Groot, ${mood.toLowerCase()}">`;
+  NS.grootImg = (mood = 'HAPPY', cls = '') => window.M3D ? M3D.html('groot', mood, { cls }) : `<img class="g ${cls}" data-mood="${mood}" src="/static/img/groot_${GROOT[mood]}.webp" alt="Groot, ${mood.toLowerCase()}">`;
 
   /* ================= Drop 2: moods ================= */
   const LINES = {
@@ -205,7 +206,7 @@ ${eyes}${lids}${brows}<path d="M45 50h10l-5 10z" fill="#f59e0b"/>${mouth}${extra
   /* ================= Drop 6: Hostile Takeover (FOX) — visual only ================= */
   const tk = document.createElement('div'); tk.id = 'tk';
   tk.innerHTML = `<div class="tk-banner" role="region" aria-label="FOX takeover"><div class="tk-title">FOX.EXE has performed an illegal operation</div><div id="tkFox"></div><div><h2 id="tkMsg">Don't worry, we fixed it.</h2><p>Why report problems when we can replace the entire platform?</p></div></div>
-<div class="tk-cage" role="region" aria-label="Groot is trapped in a cage"><div class="cage-stage"><img src="/static/img/groot_scared.webp" alt="Groot, scared, trapped in a cage"></div><p class="whisper">“Psst... help! I think there's a little leaf hiding somewhere on this page. Can you find it?”</p><button type="button" class="rescue-kb" id="tkKb">Rescue Groot (keyboard alternative)</button></div>
+<div class="tk-cage" role="region" aria-label="Groot is trapped in a cage"><div class="cage-stage">${window.M3D ? M3D.html('groot', 'SCARED') : '<img src="/static/img/groot_scared.webp" alt="Groot, scared, trapped in a cage">'}</div><p class="whisper">“Psst... help! I think there's a little leaf hiding somewhere on this page. Can you find it?”</p><button type="button" class="rescue-kb" id="tkKb">Rescue Groot (keyboard alternative)</button></div>
 <div class="online" role="status">NagarSeva is back online!</div>`;
   document.body.append(tk);
   const live = document.createElement('div'); live.className = 'rescue-kb'; live.setAttribute('aria-live', 'polite'); live.id = 'tkLive'; document.body.append(live);

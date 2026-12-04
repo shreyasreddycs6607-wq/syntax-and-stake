@@ -103,6 +103,8 @@ function render() {
 $("#dept").onchange = $("#st").onchange = $("#att").onchange = () => data && render();
 setInterval(() => tok() && load(), 30000); show();
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="/static/mascot3d.js"></script>
 <script src="/static/shared.js"></script>
 <script>{const st = NS.reviewStats(); document.getElementById("rating-preview").innerHTML = `<span class="font-headline text-title-md">${st.avg.toFixed(1)}</span><span class="flex">${NS.stars(st.avg)}</span><span class="text-on-surface-variant">${st.count} reviews</span>`;}</script>
 </body></html>

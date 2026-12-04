@@ -245,3 +245,7 @@ html.era-1999 .fld-err { font-family: "Courier New", monospace; border: 2px soli
 html.era-2010 .fld-err { border: 1px solid #d0342c; border-radius: 8px; background-image: linear-gradient(#fff5f3, #ffd9d3); box-shadow: inset 0 1px 0 #fff; }
 html.era-2077 .fld-err { border-left-color: #ff3270; background: rgba(255,50,110,.1); text-shadow: 0 0 8px rgba(255,50,110,.6); box-shadow: 0 0 12px rgba(255,50,110,.3); }
 html.era-2077 .fld-bad { box-shadow: 0 0 12px rgb(var(--c-error)); }
+
+/* ---------- 3D mascots (static/mascot3d.js) ---------- */
+canvas.m3d { display: block; width: 100%; height: 100%; }
+#tk .cage-stage canvas.m3d { width: auto; height: 100%; aspect-ratio: 1 / 1; filter: saturate(.85) brightness(.9); animation: tremble .15s infinite; }
