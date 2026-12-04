@@ -65,6 +65,7 @@ def test_all():
         # error format
         assert c.get("/issues/NOPE").json() == {"error": "Issue not found"}
         assert c.post("/issues", json={"description": "x"}).status_code == 422
+        assert c.post("/issues", json={"description": "x" * 2001, "voter": "z"}).status_code == 422   # server-side length limit
 
 
 if __name__ == "__main__":

@@ -74,11 +74,11 @@ async def _val(request: Request, exc: RequestValidationError):
 
 # ---------- schemas ----------
 class IssueIn(BaseModel):
-    description: str = Field(..., min_length=1)
-    voter: str = Field(..., min_length=1)  # anonymous client id; the reporter's own upvote
+    description: str = Field(..., min_length=1, max_length=2000)
+    voter: str = Field(..., min_length=1, max_length=100)  # anonymous client id; the reporter's own upvote
     type: Optional[IssueType] = None  # omit -> AI classifies
     severity: Optional[Severity] = None  # omit -> AI suggests
-    address: Optional[str] = None
+    address: Optional[str] = Field(default=None, max_length=200)
     lat: Optional[float] = Field(default=None, ge=-90, le=90)
     lng: Optional[float] = Field(default=None, ge=-180, le=180)
     contact: Optional[str] = Field(default=None, max_length=120)  # email or phone, shown to officers only
