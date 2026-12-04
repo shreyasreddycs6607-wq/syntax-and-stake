@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Civic Issue Reporter</title>
+<style>
+body{font:16px system-ui;max-width:760px;margin:0 auto;padding:16px;background:#f6f7f9;color:#1a1a1a}
+form,.card{background:#fff;border-radius:8px;padding:14px;margin:12px 0;box-shadow:0 1px 3px #0002}
+form{display:grid;gap:8px}input,select,textarea,button{font:inherit;padding:8px;border:1px solid #ccc;border-radius:6px}
+button{cursor:pointer;background:#1a56db;color:#fff;border:0}.card{display:flex;gap:12px;align-items:flex-start}
+.vote{background:#eef2ff;color:#1a56db;min-width:56px}.vote:disabled{opacity:.6}
+.badge{font-size:12px;padding:2px 8px;border-radius:99px;background:#e5e7eb}
+.reported{background:#fde68a}.in_progress{background:#fdba74}.fixed{background:#86efac}.esc{background:#fca5a5}
+.meta{color:#555;font-size:13px}.row{display:flex;gap:8px}.row>*{flex:1}.msg{background:#dbeafe;padding:10px;border-radius:6px}
+img,video{max-height:90px;border-radius:6px;margin:4px 4px 0 0}
+</style></head><body>
+<h1>Civic Issue Reporter <a href="/officer" style="font-size:13px">officer ›</a></h1>
+<form id="f">
+  <div class="row">
+    <select name="type"><option value="">Type: auto-detect (AI)</option><option value="pothole">Pothole</option><option value="streetlight">Broken streetlight</option><option value="garbage">Overflowing bin</option><option value="drainage">Drainage</option><option value="water_supply">Water supply</option><option value="other">Other</option></select>
+    <select name="severity"><option value="">Severity: auto (AI)</option><option>low</option><option>medium</option><option>high</option></select>
+  </div>
+  <textarea name="description" placeholder="What's wrong? e.g. Big pothole on MG Road near the school" required></textarea>
+  <div class="row"><input name="address" placeholder="Location (optional, AI reads it from the text)"><button type="button" id="geo">Use my location</button></div>
+  <input type="file" name="file" accept="image/*,video/mp4,video/webm">
+  <button>Report issue</button>
+</form>
+<div id="msg"></div>
+<div id="list"></div>
+<script>
+const voter=localStorage.voter||(localStorage.voter=crypto.randomUUID());
+const voted=JSON.parse(localStorage.voted||"[]");let pos={};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const $=s=>document.querySelector(s);
+const J={"content-type":"application/json"};
+const api=async(u,o)=>{const r=await fetch(u,o);const j=await r.json();if(!r.ok)throw j.error;return j};
+const sla=i=>i.status==="fixed"||!i.sla_due_at?"":i.overdue?" · SLA overdue":" · due "+new Date(i.sla_due_at).toLocaleString();
+async function load(){
+  const rows=await api("/issues");
+  $("#list").innerHTML=rows.map(i=>`<div class="card"><button class="vote" data-id="${i.tracking_id}" ${voted.includes(i.tracking_id)?"disabled":""}>▲<br>${i.upvotes}</button>
+  <div><b>${i.type.replace("_"," ")}</b> <span class="badge ${i.status}">${i.status.replace("_"," ")}</span> <span class="badge">${i.severity}</span>${i.escalated?' <span class="badge esc">escalated</span>':""}
+  <div>${esc(i.description)}</div>
+  <div class="meta">${i.tracking_id} · ${esc(i.address||"no address")} · ${esc(i.department||"")}${sla(i)}</div>
+  <div>${i.media.map(u=>/\.(mp4|webm)$/.test(u)?`<video src="${u}" controls></video>`:`<img src="${u}" alt="issue photo">`).join("")}</div></div></div>`).join("")||"<p>No issues yet.</p>";
+  document.querySelectorAll(".vote").forEach(b=>b.onclick=async()=>{
+    try{await api(`/issues/${b.dataset.id}/upvote`,{method:"POST",headers:J,body:JSON.stringify({voter})})}catch(e){}
+    if(!voted.includes(b.dataset.id))voted.push(b.dataset.id);localStorage.voted=JSON.stringify(voted);load()});
+}
+$("#geo").onclick=()=>navigator.geolocation.getCurrentPosition(p=>{pos={lat:p.coords.latitude,lng:p.coords.longitude};$("#geo").textContent="Location set ✓"});
+$("#f").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const file=fd.get("file");
+  const body={voter,description:fd.get("description"),...pos};
+  for(const k of ["type","severity","address"])if(fd.get(k))body[k]=fd.get(k);
+  try{
+    const i=await api("/issues",{method:"POST",headers:J,body:JSON.stringify(body)});
+    if(file&&file.size){const m=new FormData();m.append("file",file);await api(`/issues/${i.tracking_id}/media`,{method:"POST",body:m})}
+    if(i.merged&&!voted.includes(i.tracking_id)){voted.push(i.tracking_id);localStorage.voted=JSON.stringify(voted)}
+    $("#msg").innerHTML=`<div class="msg">${i.merged?`Already reported — we added your vote to <b>${i.tracking_id}</b>.`:`Reported as <b>${i.tracking_id}</b> → ${esc(i.department)}.`}</div>`;
+    e.target.reset();load()}catch(x){alert(x)}};
+load();
+</script></body></html>

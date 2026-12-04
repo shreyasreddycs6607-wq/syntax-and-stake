@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Officer Dashboard</title>
+<style>
+body{font:15px system-ui;max-width:1100px;margin:0 auto;padding:16px;background:#f6f7f9;color:#1a1a1a}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.stat,.card,.feed{background:#fff;border-radius:8px;padding:12px;box-shadow:0 1px 3px #0002}
+.stat b{display:block;font-size:26px}.bad b{color:#b91c1c}.layout{display:grid;grid-template-columns:1fr 280px;gap:12px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}}
+.card{margin-bottom:10px}.top{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.badge{font-size:12px;padding:2px 8px;border-radius:99px;background:#e5e7eb}.esc{background:#fca5a5}.over{background:#fecaca}.rev{background:#fde68a}
+.meta{color:#555;font-size:13px;margin:4px 0}select,button,input{font:inherit;padding:6px;border:1px solid #ccc;border-radius:6px}
+button{cursor:pointer;background:#1a56db;color:#fff;border:0}button.red{background:#b91c1c}
+img,video{max-height:70px;border-radius:6px;margin-right:4px}.feed div{font-size:13px;border-bottom:1px solid #eee;padding:6px 0}
+</style></head><body>
+<h1>Officer Dashboard <a href="/" style="font-size:13px">‹ public page</a></h1>
+<div id="login" hidden><input id="tok" type="password" placeholder="Officer token"> <button id="go">Sign in</button></div>
+<div id="app" hidden>
+  <div class="stats" id="stats"></div>
+  <div class="top"><select id="dept"><option value="">All departments</option></select>
+  <select id="st"><option value="">All statuses</option><option>reported</option><option>in_progress</option><option>fixed</option></select>
+  <label><input type="checkbox" id="att"> needs attention only</label></div>
+  <div class="layout"><div id="list"></div><div class="feed"><b>Notifications</b><div id="feed"></div></div></div>
+</div>
+<script>
+const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const $=s=>document.querySelector(s);let data=null;
+const tok=()=>sessionStorage.tok||"";
+async function call(u,o={}){o.headers={...(o.headers||{}),"X-Officer-Token":tok(),"content-type":"application/json"};
+  const r=await fetch(u,o);const j=await r.json();if(r.status===401){sessionStorage.tok="";show();throw "auth"}if(!r.ok)throw j.error;return j}
+function show(){$("#login").hidden=!!tok();$("#app").hidden=!tok();if(tok())load()}
+$("#go").onclick=()=>{sessionStorage.tok=$("#tok").value;show()};
+async function load(){try{data=await call("/officer/dashboard")}catch(e){return}render()}
+function render(){
+  const s=data.stats;$("#stats").innerHTML=[["Open",s.open],["Escalated",s.escalated,1],["SLA overdue",s.overdue,1],["Needs review",s.needs_review],["Fixed",s.fixed]]
+    .map(([k,v,b])=>`<div class="stat ${b&&v?"bad":""}">${k}<b>${v}</b></div>`).join("");
+  if($("#dept").options.length==1)data.departments.forEach(d=>$("#dept").add(new Option(d.name,d.id)));
+  const rows=data.issues.filter(i=>(!$("#dept").value||i.department_id==$("#dept").value)&&(!$("#st").value||i.status==$("#st").value)
+    &&(!$("#att").checked||(i.status!="fixed"&&(i.escalated||i.overdue||i.needs_review))));
+  $("#list").innerHTML=rows.map(i=>`<div class="card"><div class="top"><b>${i.type.replace("_"," ")}</b> <span class="badge">${i.severity}</span> <span class="badge">▲ ${i.upvotes}</span>
+    ${i.escalated?'<span class="badge esc">escalated</span>':""}${i.overdue?'<span class="badge over">SLA overdue</span>':""}${i.needs_review?`<span class="badge rev">AI unsure (${Math.round(i.confidence*100)}%)</span>`:""}</div>
+    <div>${esc(i.description)}</div>
+    <div class="meta">${i.tracking_id} · ${esc(i.address||"no address")}${i.lat!=null?` · <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${i.lat}&mlon=${i.lng}#map=17/${i.lat}/${i.lng}">map</a>`:""}
+      · ${i.status!="fixed"&&i.sla_due_at?"due "+new Date(i.sla_due_at).toLocaleString():""}</div>
+    <div>${i.media.map(u=>/\.(mp4|webm)$/.test(u)?`<video src="${u}" controls></video>`:`<a href="${u}" target="_blank"><img src="${u}" alt="photo"></a>`).join("")}</div>
+    <div class="top"><select data-t="${i.tracking_id}" data-k="status">${["reported","in_progress","fixed"].map(x=>`<option ${x==i.status?"selected":""}>${x}</option>`).join("")}</select>
+      <select data-t="${i.tracking_id}" data-k="department_id">${data.departments.map(d=>`<option value="${d.id}" ${d.id==i.department_id?"selected":""}>${esc(d.name)}</option>`).join("")}</select>
+      ${i.status!="fixed"&&!i.escalated?`<button class="red" data-esc="${i.tracking_id}">Escalate</button>`:""}</div></div>`).join("")||"<p>Nothing here.</p>";
+  $("#feed").innerHTML=data.notifications.map(n=>`<div><b>${esc(n.channel)}</b> · ${esc(n.message)}<br><span class="meta">${new Date(n.at).toLocaleString()}</span></div>`).join("")||"None yet";
+  document.querySelectorAll("select[data-t]").forEach(el=>el.onchange=async()=>{
+    const v=el.dataset.k=="department_id"?+el.value:el.value;
+    try{await call("/officer/issues/"+el.dataset.t,{method:"PATCH",body:JSON.stringify({[el.dataset.k]:v})})}catch(e){alert(e)}load()});
+  document.querySelectorAll("button[data-esc]").forEach(b=>b.onclick=async()=>{
+    const reason=prompt("Reason for escalation?","");if(reason===null)return;
+    try{await call(`/officer/issues/${b.dataset.esc}/escalate`,{method:"POST",body:JSON.stringify({reason})})}catch(e){alert(e)}load()});
+}
+$("#dept").onchange=$("#st").onchange=$("#att").onchange=()=>data&&render();
+setInterval(()=>tok()&&load(),30000);show();
+</script></body></html>
