@@ -177,10 +177,10 @@ html.era-2077 #tk .tk-cage { border-color: #0ff; box-shadow: 0 0 18px rgba(0,240
 }
 
 /* ================= Drop 7: The Bouncer (entry gate) ================= */
-#gate { position: fixed; inset: 36px 0 0 0; z-index: 55; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 16px;
+#gate { position: fixed; inset: 36px 0 0 0; z-index: 55; overflow: auto; display: flex; padding: 16px;
   background: rgb(var(--c-surface) / .97); transition: opacity .45s; }
 #gate.leaving { opacity: 0; }
-.gate-card { position: relative; width: min(100%, 620px); text-align: center; padding: 26px 22px; border-radius: 20px; border: 1px solid rgb(var(--c-outline));
+.gate-card { position: relative; margin: auto; width: min(100%, 620px); text-align: center; padding: 26px 22px; border-radius: 20px; border: 1px solid rgb(var(--c-outline));
   background: rgb(var(--c-surface-container)); color: rgb(var(--c-on-surface)); }
 .gate-title { margin: -26px -22px 16px; padding: 3px 8px; text-align: left; font: 12px "Courier New", monospace; background: #000080; color: #fff; }
 .gate-top { display: flex; align-items: flex-end; justify-content: center; gap: 22px; margin-bottom: 14px; flex-wrap: wrap; }
@@ -249,3 +249,7 @@ html.era-2077 .fld-bad { box-shadow: 0 0 12px rgb(var(--c-error)); }
 /* ---------- 3D mascots (static/mascot3d.js) ---------- */
 canvas.m3d { display: block; width: 100%; height: 100%; }
 #tk .cage-stage canvas.m3d { width: auto; height: 100%; aspect-ratio: 1 / 1; filter: saturate(.85) brightness(.9); animation: tremble .15s infinite; }
+
+/* keep the floating mascots from covering the last controls on small screens */
+body { padding-bottom: 96px; }
+@media (max-width: 640px) { .civi-box { width: 58px; height: 66px; } .groot-box { width: 52px; height: 52px; } #dock { right: 6px; bottom: 6px; } }
