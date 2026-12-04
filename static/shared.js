@@ -148,7 +148,7 @@ ${eyes}${lids}${brows}<path d="M45 50h10l-5 10z" fill="#f59e0b"/>${mouth}${extra
   };
   let lastAt = 0, lastTxt = '';
   function comment(action, force) {
-    const now = Date.now(); if (!force && now - lastAt < 2000) return;            // cooldown: one comment per 2 s
+    const now = Date.now(); if (!force && (now - lastAt < 2000 || now < (NS.quietUntil || 0))) return;   // cooldown: one comment per 2 s; roasts/compliments get the stage first
     const pool = (TALK[NS.ctx] || TALK.citizen)[action]; if (!pool) return;
     let t, tries = 0; do { t = rnd(pool); } while (t === lastTxt && pool.length > 1 && ++tries < 8);  // never the same line twice in a row
     lastAt = now; lastTxt = t; say('Civi', t);
@@ -393,11 +393,11 @@ ${eyes}${lids}${brows}<path d="M45 50h10l-5 10z" fill="#f59e0b"/>${mouth}${extra
       }
     });
     R.touched = true; mood();
-    if (first) { say('Civi', `${first._res.roast} ${first._res.fix}`, 6000); say('Groot', rnd(LINES.Groot.SMUG), 4000); first.el.focus?.(); }
+    if (first) { NS.quietUntil = Date.now() + 6000; say('Civi', `${first._res.roast} ${first._res.fix}`, 6000); say('Groot', rnd(LINES.Groot.SMUG), 4000); first.el.focus?.(); }
     return !first;
   };
-  R.success = () => { R.errors.clear(); R.touched = false; const t = pickNR('compliment', COMPLIMENTS); NS.clearMood(); setMood('HAPPY', { talk: false, ttl: 5000 }); say('Civi', t, 5000); say('Groot', 'I am Groot! (Beautiful form.)', 4000); return t; };
-  R.serverError = msg => { setMood('SAD', { talk: false, ttl: 4500 }); say('Civi', `The server rejected that: ${msg}. Not your fault... probably.`, 5500); say('Groot', 'I am Groot… (Server problems.)', 4000); };
+  R.success = () => { NS.quietUntil = Date.now() + 6000; R.errors.clear(); R.touched = false; const t = pickNR('compliment', COMPLIMENTS); NS.clearMood(); setMood('HAPPY', { talk: false, ttl: 5000 }); say('Civi', t, 5000); say('Groot', 'I am Groot! (Beautiful form.)', 4000); return t; };
+  R.serverError = msg => { NS.quietUntil = Date.now() + 6000; setMood('SAD', { talk: false, ttl: 4500 }); say('Civi', `The server rejected that: ${msg}. Not your fault... probably.`, 5500); say('Groot', 'I am Groot… (Server problems.)', 4000); };
 
   render(false);
 })();

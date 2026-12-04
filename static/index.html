@@ -96,6 +96,9 @@
             <input id="addr" placeholder="Street, landmark or neighborhood (optional, read from the text if blank)" class="flex-1 rounded-md bg-surface-container-low border border-outline px-4 py-3 text-body-md placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none">
             <button id="geo" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-3 rounded-md bg-surface-container-low border border-outline hover:border-primary font-label text-label-lg"><span class="material-symbols-outlined text-[20px] text-primary">location_on</span><span id="geo-l">Use my location</span></button></div>
           <p id="geo-s" hidden class="text-primary font-mono text-mono-sm"></p></div>
+        <div class="flex flex-col gap-gutter-xs"><label for="contact" class="font-label text-label-lg">Contact <span class="text-on-surface-variant font-normal">(optional)</span></label>
+          <input id="contact" inputmode="email" autocomplete="off" placeholder="name@example.com or a 10-digit phone, so officers can follow up" class="w-full rounded-md bg-surface-container-low border border-outline px-4 py-3 text-body-md placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none">
+          <span class="text-body-md text-on-surface-variant">Only officers can see this.</span></div>
         <fieldset class="flex flex-col gap-gutter-sm"><legend class="font-label text-label-lg mb-1">Severity</legend>
           <div id="sevs" class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm"></div></fieldset>
         <div class="flex flex-col gap-gutter-xs"><span class="font-label text-label-lg">Photo or video (optional)</span>

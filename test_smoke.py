@@ -13,7 +13,7 @@ H = {"X-Officer-Token": "officer-dev"}
 def test_all():
     with TestClient(app) as c:
         # AI classification fills type/severity when omitted; routed to a department with an SLA
-        r = c.post("/issues", json={"description": "Dangerous pothole on MG Road near school", "voter": "a"})
+        r = c.post("/issues", json={"description": "Dangerous pothole on MG Road near school", "voter": "a", "contact": "a@b.co"})
         assert r.status_code == 201, r.text
         a = r.json()
         assert (a["type"], a["severity"], a["department"], a["address"]) == ("pothole", "high", "Roads", "MG Road")
@@ -45,6 +45,8 @@ def test_all():
             db.commit()
         dash = c.get("/officer/dashboard", headers=H).json()
         first = dash["issues"][0]
+        assert first["contact"] == "a@b.co"                                    # officers see the contact
+        assert c.get(f"/issues/{tid}").json()["contact"] is None and c.get("/issues").json()[0]["contact"] is None   # public never does
         assert first["tracking_id"] == tid and first["escalated"] and first["overdue"]
         assert dash["stats"]["escalated"] == 1 and dash["stats"]["needs_review"] == 1
         assert any("SLA breached" in n["message"] for n in dash["notifications"])

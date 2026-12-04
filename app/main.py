@@ -11,7 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -33,6 +33,9 @@ async def lifespan(app):
         with engine.begin() as c:
             c.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     Base.metadata.create_all(engine)
+    if 'contact' not in {c['name'] for c in inspect(engine).get_columns('issues')}:   # add the new column to databases created before it existed
+        with engine.begin() as c:
+            c.execute(text('ALTER TABLE issues ADD COLUMN contact VARCHAR'))
     with SessionLocal() as db:
         services.seed_departments(db)
     sched = BackgroundScheduler(timezone="UTC")
@@ -78,6 +81,7 @@ class IssueIn(BaseModel):
     address: Optional[str] = None
     lat: Optional[float] = Field(default=None, ge=-90, le=90)
     lng: Optional[float] = Field(default=None, ge=-180, le=180)
+    contact: Optional[str] = Field(default=None, max_length=120)  # email or phone, shown to officers only
 
 
 class VoteIn(BaseModel):
@@ -113,11 +117,12 @@ class IssueOut(BaseModel):
     needs_review: bool
     confidence: float
     media: List[str]
+    contact: Optional[str] = None  # only filled for officer responses
     merged: bool = False
     timeline: List[dict] = []
 
 
-def out(i: Issue, timeline=False, merged=False) -> IssueOut:
+def out(i: Issue, timeline=False, merged=False, officer=False) -> IssueOut:
     due = services.aware(i.sla_due_at)
     return IssueOut(
         tracking_id=i.tracking_id, type=i.type, description=i.description, severity=i.severity, status=i.status,
@@ -125,7 +130,7 @@ def out(i: Issue, timeline=False, merged=False) -> IssueOut:
         department=i.department.name if i.department else None, department_id=i.department_id,
         sla_due_at=i.sla_due_at, overdue=bool(due and i.status != Status.fixed and due < datetime.now(timezone.utc)),
         escalated=i.escalated, needs_review=i.needs_review, confidence=i.confidence,
-        media=[m.url for m in i.media], merged=merged,
+        media=[m.url for m in i.media], merged=merged, contact=i.contact if officer else None,
         timeline=[{"status": h.status, "note": h.note, "by": h.changed_by, "at": h.changed_at} for h in i.history]
         if timeline else [],
     )
@@ -166,7 +171,7 @@ def report(p: IssueIn, db: Session = Depends(get_db)):
         return out(dup, merged=True)
 
     i = Issue(type=typ, description=p.description, severity=sev, address=p.address or c["location_text"],
-              lat=p.lat, lng=p.lng, confidence=confidence, needs_review=confidence < services.REVIEW_BELOW)
+              lat=p.lat, lng=p.lng, contact=(p.contact or '').strip() or None, confidence=confidence, needs_review=confidence < services.REVIEW_BELOW)
     db.add(i)
     db.flush()
     i.history.append(StatusHistory(status=Status.reported, changed_by="citizen", note="Issue reported"))
@@ -223,7 +228,7 @@ async def upload_media(tracking_id: str, file: UploadFile = File(...), db: Sessi
 def dashboard(db: Session = Depends(get_db)):
     services.check_sla()  # fresh escalations without waiting for the scheduler
     db.expire_all()
-    issues = [out(i, timeline=True) for i in db.query(Issue).all()]
+    issues = [out(i, timeline=True, officer=True) for i in db.query(Issue).all()]
     rank = {"high": 0, "medium": 1, "low": 2}
     issues.sort(key=lambda r: (r.status == Status.fixed, not r.escalated, not r.overdue, rank[r.severity.value], -r.upvotes))
     open_ = [r for r in issues if r.status != Status.fixed]
@@ -253,7 +258,7 @@ def officer_update(tracking_id: str, p: OfficerUpdate, db: Session = Depends(get
         services.notify(db, i, "reporter", f"Your report {i.tracking_id} is now {p.status.value.replace('_', ' ')}")
     i.needs_review = False  # an officer has looked at it
     db.commit()
-    return out(i, timeline=True)
+    return out(i, timeline=True, officer=True)
 
 
 @app.post("/officer/issues/{tracking_id}/escalate", response_model=IssueOut, dependencies=[Depends(officer)])
@@ -261,7 +266,7 @@ def officer_escalate(tracking_id: str, p: EscalateIn, db: Session = Depends(get_
     i = get_issue(db, tracking_id)
     services.escalate(db, i, p.reason or "Manual escalation by officer", by="officer")
     db.commit()
-    return out(i, timeline=True)
+    return out(i, timeline=True, officer=True)
 
 
 app.mount("/static", StaticFiles(directory="static"), name="static")

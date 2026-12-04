@@ -65,6 +65,7 @@ class Issue(Base):
     address = Column(String)
     lat = Column(Float)
     lng = Column(Float)
+    contact = Column(String)  # optional reporter email/phone, officer-only
     confidence = Column(Float, nullable=False, default=1.0)  # AI classification confidence
     needs_review = Column(Boolean, nullable=False, default=False)
     department_id = Column(Integer, ForeignKey("departments.id"))

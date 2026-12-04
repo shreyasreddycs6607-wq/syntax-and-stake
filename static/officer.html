@@ -84,7 +84,7 @@ function render() {
       ${i.needs_review ? chip(`AI unsure (${Math.round(i.confidence * 100)}%)`, "bg-warning-container text-on-warning-container") : ""}
       <span class="ml-auto font-mono text-mono-sm text-on-surface-variant">#${i.tracking_id}</span></div>
     <p class="font-title text-title-md">${esc(i.description)}</p>
-    <p class="text-body-md text-on-surface-variant">${esc(i.address || "No address")}${i.lat != null ? ` · <a class="text-primary hover:text-secondary" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${i.lat}&mlon=${i.lng}#map=17/${i.lat}/${i.lng}">map</a>` : ""}${i.status !== "fixed" && i.sla_due_at ? " · due " + D(i.sla_due_at).toLocaleString() : ""}</p>
+    <p class="text-body-md text-on-surface-variant">${esc(i.address || "No address")}${i.contact ? ` · contact: ${esc(i.contact)}` : ""}${i.lat != null ? ` · <a class="text-primary hover:text-secondary" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${i.lat}&mlon=${i.lng}#map=17/${i.lat}/${i.lng}">map</a>` : ""}${i.status !== "fixed" && i.sla_due_at ? " · due " + D(i.sla_due_at).toLocaleString() : ""}</p>
     ${i.media.length ? `<div class="flex flex-wrap gap-2">${i.media.map(u => /\.(mp4|webm)$/.test(u) ? `<video src="${u}" controls class="h-20 rounded-md"></video>` : `<a href="${u}" target="_blank"><img src="${u}" alt="photo" class="h-20 rounded-md border border-outline"></a>`).join("")}</div>` : ""}
     <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-sm border-t border-outline">
       <select data-t="${i.tracking_id}" data-k="status" aria-label="Status" class="${SEL}">${Object.entries(ST).map(([v, l]) => `<option value="${v}" ${v === i.status ? "selected" : ""}>${l}</option>`).join("")}</select>
